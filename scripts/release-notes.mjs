@@ -6,13 +6,19 @@
 // is read from dist/.
 //
 // Usage: node scripts/release-notes.mjs v0.1.1 > dist/notes.md
+//        node scripts/release-notes.mjs v0.1.1 --translations-only --size-kb 148
+//          — only the folded translations, to add to a release published before them
+//          (no dist/ then: the size as the English notes of that release give it).
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const tag = process.argv[2] || process.env.GITHUB_REF_NAME;
+const args = process.argv.slice(2);
+const tag = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--size-kb") || process.env.GITHUB_REF_NAME;
+const onlyTranslations = args.includes("--translations-only");
+const sizeArg = args.includes("--size-kb") ? Number(args[args.indexOf("--size-kb") + 1]) : null;
 if (!tag) {
   console.error("error: pass the tag, e.g. v0.1.1");
   process.exit(1);
@@ -33,7 +39,7 @@ const section = changelog
 
 const asset = `claude-code-chat-viewer-${tag}.html`;
 const assetPath = path.join(repoRoot, "dist", asset);
-const sizeKb = fs.existsSync(assetPath) ? Math.round(fs.statSync(assetPath).size / 1024) : null;
+const sizeKb = sizeArg || (fs.existsSync(assetPath) ? Math.round(fs.statSync(assetPath).size / 1024) : null);
 
 const repo = "https://github.com/hitmman55/claude-code-chat-viewer";
 
@@ -45,7 +51,7 @@ const LANGS = [
   ["zh", "中文", "README.zh-CN.md"],
   ["ar", "العربية", "README.ar.md"],
 ];
-const notesDir = path.join(repoRoot, "release-notes");
+const notesDir = process.env.RELEASE_NOTES_DIR || path.join(repoRoot, "release-notes"); // the env: tests only
 const read = (...p) => {
   const f = path.join(notesDir, ...p);
   const t = fs.existsSync(f) ? fs.readFileSync(f, "utf8").trim() : "";
@@ -55,8 +61,12 @@ const read = (...p) => {
   }
   return t;
 };
+// v0.1.0's notes were written by hand, not taken from CHANGELOG.md: its translations
+// (and release-notes/v0.1.0/en.md, the English they translate) are the whole text.
+const WHOLE = new Set(["v0.1.0"]);
 const translated = LANGS.map(([code, name, readme]) => {
   const body = read(tag, `${code}.md`);
+  if (WHOLE.has(tag)) return `<details${code === "ar" ? ' dir="rtl"' : ""}><summary><b>${name}</b></summary>\n\n${body}\n\n</details>`;
   const footer = read("footer", `${code}.md`)
     .replaceAll("{asset}", asset)
     .replaceAll("{size}", sizeKb ? ` (${sizeKb} KB)` : "")
@@ -64,6 +74,11 @@ const translated = LANGS.map(([code, name, readme]) => {
   const rtl = code === "ar" ? ' dir="rtl"' : "";
   return `<details${rtl}><summary><b>${name}</b></summary>\n\n${body}\n\n${footer}\n\n</details>`;
 }).join("\n\n");
+
+if (onlyTranslations) {
+  console.log(translated);
+  process.exit(0);
+}
 
 console.log(`${section}
 
