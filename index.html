@@ -679,7 +679,7 @@
     <script>
       // Released version, shown in the header. Keep in step with CHANGELOG.md
       // (test/version.test.mjs); build-single.mjs refuses a different release tag.
-      const VERSION = "0.1.3";
+      const VERSION = "0.1.4";
 
       // ===== i18n =====
       const FILTER_BASENAMES = {
@@ -1089,6 +1089,8 @@
         storage.set("readerMode", readerBox.checked ? "1" : "");
       });
 
+      // ===== markdown renderer =====
+      // Uses marked and esc only: test/search-md.test.mjs runs it in Node.
       // Privacy: neutralize markdown images (no auto-fetch) and restrict link schemes.
       // Without this, [text](...) and ![alt](...) in transcripts would fetch remote
       // resources on render and leak viewer usage to whoever crafted the transcript.
@@ -1124,6 +1126,7 @@
         return `<a href="${esc(url)}" rel="noopener noreferrer nofollow" target="_blank"${t}>${text}</a>`;
       };
       marked.setOptions({ renderer: mdRenderer, breaks: true, gfm: true });
+      // ===== end markdown renderer =====
 
       // ===== truncation =====
       // MAX_PROSE / MAX_SVC live in the triage section: search reads the same bounds.
@@ -1276,6 +1279,19 @@
         const c = s.charCodeAt(n - 1);
         return s.slice(0, c >= 0xd800 && c <= 0xdbff ? n - 1 : n);
       };
+      // The text a browser shows for HTML that marked made from esc()-ed source: every
+      // "<" in it is a tag, every entity is decoded once; <br> is a line break.
+      const ENTITIES = { lt: "<", gt: ">", quot: '"', amp: "&", "#39": "'" };
+      const htmlText = (h) =>
+        toStr(h)
+          .replace(/\0/g, "") // the browser drops NUL
+          .replace(/<br\s*\/?>/gi, "\n")
+          .replace(/<[^>]*>/g, "")
+          .replace(/&(lt|gt|quot|amp|#39|#\d{1,7}|#x[0-9a-f]{1,6});/gi, (m, e) => {
+            if (e[0] !== "#" || e === "#39") return ENTITIES[e.toLowerCase()];
+            const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+            return n <= 0x10ffff ? String.fromCodePoint(n) : m;
+          });
       const utf8 = new TextEncoder();
       const utf8Size = (s) => utf8.encode(s).length;
 
@@ -1780,6 +1796,17 @@
         "atis-latch": HIDE,
         "last-prompt": HIDE,
         "agent-setting": HIDE,
+        // CLI 2.1.311+: account and organization ids; the CLI's own data-flow bookkeeping.
+        "session-owner": HIDE,
+        "data-flow-records": HIDE,
+        "data-flow-incomplete": HIDE,
+        "tools-used": { icon: "🛠", summary: (r) => clip(arr(r.tools).map(toStr).join(", "), 100), body: null },
+        "derived-from": {
+          icon: "🍴",
+          kind: "system",
+          summary: (r) => clip(arr(r.sessions).map((s) => joinDot(s?.via, s?.id)).join(", "), 200),
+          body: null,
+        },
         // track: the CLI rewrites these on every turn — only a change is shown (index.statePrev).
         "custom-title": { icon: "🏷", track: (r) => r.customTitle, summary: (r) => r.customTitle, body: null },
         "ai-title": { icon: "🏷", track: (r) => r.aiTitle, summary: (r) => r.aiTitle, body: null },
@@ -2110,22 +2137,32 @@
       }
       // The blocks of a record as the feed draws them: { kind, text } each, text bounded
       // as the entry shows it. One block = one possible hit.
-      function rowSearchParts(r, idx) {
+      // plain(source) → the text the feed shows for a block it draws as Markdown (the page
+      // passes marked + htmlText); without it the source is searched.
+      function rowSearchParts(r, idx, plain = null) {
         const out = [];
-        // human: the human wrote it ("only mine") — not the parent's task, not a command
-        const add = (kind, text, max, human = false) => {
+        const bound = (text, max, md) => {
           const t = toStr(text);
-          if (t) out.push({ kind, text: t.length > max ? safeSlice(t, max) : t, human });
+          const cut = t.length > max ? safeSlice(t, max) : t;
+          return md && plain && cut ? plain(cut) : cut;
         };
-        const spec = (s) =>
-          s &&
-          !s.hide &&
-          add(
-            s.kind + (s.divider ? " divider" : ""),
-            joinDot(s.summary, typeof s.body === "string" ? s.body : s.body?.json != null ? toStr(s.body.json) : null),
-            s.prose ? MAX_PROSE : MAX_SVC,
-            s.who === "user" && s.kind === "user" && !!s.prose,
-          );
+        // human: the human wrote it ("only mine") — not the parent's task, not a command
+        const add = (kind, text, max, human = false, md = false) => {
+          const t = bound(text, max, md);
+          if (t) out.push({ kind, text: t, human });
+        };
+        const spec = (s) => {
+          if (!s || s.hide) return;
+          const md = (s.prose || s.md) && typeof s.body === "string";
+          const body = typeof s.body === "string" ? s.body : s.body?.json != null ? toStr(s.body.json) : null;
+          const kind = s.kind + (s.divider ? " divider" : "");
+          const human = s.who === "user" && s.kind === "user" && !!s.prose;
+          const max = s.prose ? MAX_PROSE : MAX_SVC;
+          // only the body is Markdown; the summary line is plain text, and a block drawn
+          // as prose (specEntry) shows no summary line at all
+          if (md) add(kind, joinDot(!s.prose && s.summary, bound(body, max, true)), Infinity, human);
+          else add(kind, joinDot(s.summary, body), max, human);
+        };
         if (r?.type === "user") {
           const plan = planUserRecord(r, idx);
           const tur = plan.filter((it) => it.type === "result").length === 1 ? r.toolUseResult : null;
@@ -2140,15 +2177,15 @@
               else add(kind, text, MAX_SVC);
             } else if (it.type === "images") add(it.meta ? "meta" : "user", it.blocks.map((b) => imageInfo(b).label).join("\n"), MAX_SVC, !it.meta);
             else if (it.type === "unknown") add("ui", toStr(it.block), MAX_SVC);
-            else if (!it.spec) add("user", it.text, MAX_PROSE, true);
-            else if (it.spec.legacy === "meta") add("meta", it.text, MAX_SVC);
-            else if (it.spec.legacy === "task") add("task-note", it.text, MAX_SVC);
+            else if (!it.spec) add("user", it.text, MAX_PROSE, true, true);
+            else if (it.spec.legacy === "meta") add("meta", it.text, MAX_SVC, false, true);
+            else if (it.spec.legacy === "task") add("task-note", it.text, MAX_SVC, false, true);
             else spec(it.spec);
           }
         } else if (r?.type === "assistant") {
           for (const it of planAssistantRecord(r)) {
-            if (it.type === "text") add("assistant", it.text, MAX_PROSE);
-            else if (it.type === "thinking") add("thinking", it.text, MAX_SVC);
+            if (it.type === "text") add("assistant", it.text, MAX_PROSE, false, true);
+            else if (it.type === "thinking") add("thinking", it.text, MAX_SVC, false, true);
             else if (it.type === "tool_use") {
               const b = it.block;
               const s = describeTool(b, idx);
@@ -2881,7 +2918,7 @@
         const html =
           s.body == null
             ? `<div class="line">${summary}</div>`
-            : svcDetails("rule", summary, bodyText, isJson ? "language-json" : null, s.md);
+            : svcDetails("rule", summary, bodyText, isJson ? "language-json" : null, s.md && !isJson);
         const truncated = cut.hit || bodyText.length > MAX_SVC;
         const el = entry(
           s.kind + (s.divider ? " divider" : ""),
@@ -3388,6 +3425,22 @@
           parent.normalize();
         }
       }
+      // A record's blocks as searched: Markdown rendered as the feed draws it. Rendering is
+      // the costly part, so it is kept per record (a new file brings new record objects).
+      const partsOf = new WeakMap();
+      const mdText = (s) => htmlText(md(s));
+      function searchParts(r) {
+        let parts = partsOf.get(r);
+        if (!parts) {
+          try {
+            parts = rowSearchParts(r, state.index, mdText);
+          } catch {
+            parts = []; // a record the feed can't describe is an error card, not a hit
+          }
+          if (r && typeof r === "object") partsOf.set(r, parts);
+        }
+        return parts;
+      }
       function runSearch() {
         clearMarks();
         const terms = searchTerms(searchEl.value);
@@ -3399,18 +3452,18 @@
         const mine = searchMineEl.checked;
         const rows = state.rows;
         const hits = search.hits;
-        // a slice of records per task, so typing never blocks the page for long
+        // a slice of time per task, so typing never blocks the page for long (the first
+        // search renders Markdown, and one record can take far longer than another)
         search.ready = (async () => {
+          let slice = performance.now();
           for (let i = 0; i < rows.length; i++) {
-            if (i % 2000 === 1999) {
+            if (performance.now() - slice > 30) {
               await new Promise((r) => setTimeout(r));
               if (gen !== search.gen) return;
+              slice = performance.now();
             }
             const r = rows[i];
-            let parts = [];
-            try {
-              parts = rowSearchParts(r, state.index);
-            } catch {} // a record the feed can't describe is an error card, not a hit
+            const parts = searchParts(r);
             let k = 0;
             for (const p of parts) {
               if (!kindVisible(p.kind, f) || (mine && !p.human)) continue;
@@ -3422,43 +3475,71 @@
       }
       // the entry without its header (who, tag, time) — what a hit can be in
       const bodyNodes = (el) => [...(el.querySelector(".body")?.children ?? [])].filter((c) => !c.classList.contains("hdr"));
-      const bodyText = (el) => bodyNodes(el).map((c) => c.textContent).join(" ");
+      // textContent, with <br> as the line break it shows (htmlText reads it the same way)
+      const nodeText = (root) => {
+        let s = "";
+        const walk = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+        while (walk.nextNode()) {
+          const n = walk.currentNode;
+          if (n.nodeType === Node.TEXT_NODE) s += n.nodeValue;
+          else if (n.nodeName === "BR") s += "\n";
+        }
+        return s;
+      };
+      const bodyText = (el) => bodyNodes(el).map(nodeText).join(" ");
+      // Marks every hit of the terms in the entry; returns one array of <mark> per hit.
+      // A hit is found in the text of a whole block as shown (nodeText), so a word cut by
+      // markup (`npm`-пакет, **5**/10) is found too — and marked in each text node it covers.
       function markIn(el, terms) {
-        const marks = [];
+        const hits = [];
         const mark = (words) => {
           const res = words.map((t) => new RegExp(t.split(" ").map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"), "g"));
           for (const root of bodyNodes(el)) {
-            const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-            const nodes = [];
-            while (walk.nextNode()) nodes.push(walk.currentNode);
-            for (const node of nodes) {
-              const text = node.nodeValue;
-              const low = fold(text); // same length as text: positions carry over
-              const spans = [];
-              for (const re of res) for (const m of low.matchAll(re)) if (m[0]) spans.push([m.index, m.index + m[0].length]);
-              if (!spans.length) continue;
-              spans.sort((a, b) => a[0] - b[0]);
+            const nodes = []; // [text node, where it starts in the block's text]
+            let text = "";
+            const walk = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+            while (walk.nextNode()) {
+              const n = walk.currentNode;
+              if (n.nodeType === Node.TEXT_NODE) {
+                nodes.push([n, text.length]);
+                text += n.nodeValue;
+              } else if (n.nodeName === "BR") text += "\n";
+            }
+            const low = fold(text); // same length as text: positions carry over
+            const spans = [];
+            for (const re of res) for (const m of low.matchAll(re)) if (m[0]) spans.push([m.index, m.index + m[0].length]);
+            if (!spans.length) continue;
+            spans.sort((x, y) => x[0] - y[0]);
+            const kept = [];
+            for (const sp of spans) if (!kept.length || sp[0] >= kept[kept.length - 1][1]) kept.push(sp);
+            const pieces = kept.map(() => []);
+            for (const [node, start] of nodes) {
+              const v = node.nodeValue;
               const frag = document.createDocumentFragment();
-              let last = 0;
-              for (const [a, b] of spans) {
-                if (a < last) continue;
-                frag.append(text.slice(last, a));
+              let pos = 0;
+              kept.forEach(([a, b], j) => {
+                const x = Math.max(a - start, 0);
+                const y = Math.min(b - start, v.length);
+                if (x >= y) return;
+                frag.append(v.slice(pos, x));
                 const m = document.createElement("mark");
                 m.className = "hit";
-                m.textContent = text.slice(a, b);
+                m.textContent = v.slice(x, y);
                 frag.append(m);
-                marks.push(m);
-                last = b;
-              }
-              frag.append(text.slice(last));
+                pieces[j].push(m);
+                pos = y;
+              });
+              if (!pos) continue;
+              frag.append(v.slice(pos));
               node.replaceWith(frag);
             }
+            hits.push(...pieces);
           }
         };
         mark(terms);
-        // a phrase split over two paragraphs has no single text node: mark its words
-        if (!marks.length) mark(terms.flatMap((t) => t.split(" ")));
-        return marks;
+        // a phrase split over two blocks (a summary line and its body): mark its words
+        if (!hits.length) mark(terms.flatMap((t) => t.split(" ")));
+        return hits;
       }
       async function gotoHit(dir) {
         await search.ready;
@@ -3481,12 +3562,12 @@
           clearMarks();
           const marks = markIn(el, terms);
           if (!marks.length) continue;
-          for (const m of marks) {
+          for (const m of marks.flat()) {
             const d = m.closest("details");
             if (d && !d.open) d.open = true;
           }
-          marks[0].classList.add("cur");
-          marks[0].scrollIntoView({ block: "center" });
+          for (const m of marks[0]) m.classList.add("cur");
+          marks[0][0].scrollIntoView({ block: "center" });
           searchCountEl.textContent = L().searchAt(search.cur + 1, hits.length);
           return;
         }

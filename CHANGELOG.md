@@ -8,6 +8,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Nothing yet.
 
+## [0.1.4] — 2026-12-01
+
+Search finds what you see, and the transcript format is checked against Claude Code 2.1.333.
+
+### Fixed
+
+- **Search reads messages, replies and thinking as the feed shows them**, not as Markdown source: a phrase across **bold** or `code` is found; `**`, `#` and link addresses, which the feed doesn't show, are no longer hits that Enter silently skipped (on one session: `.*` — 116 found, 27 unreachable → 69 found, all reachable). The first search in a file renders the text once (200 MB: +0.4 s, +80 MB); later searches are faster than before.
+- A hit inside a word cut by formatting (`` `npm`-package ``, `**5**/10`) is highlighted and reached by Enter; a phrase across paragraphs is highlighted as a phrase.
+- A queued message or a subagent task no longer counts hits in its hidden summary line.
+- Searching stays responsive on a record that takes long to render: the page gets control back every 30 ms, not every 2 000 records.
+- A JSON body of a service record is shown as JSON, not run through Markdown (`"` showed as `&quot;`, `**` turned bold).
+
+### Added
+
+- Record types of Claude Code 2.1.311–2.1.333 no longer show up as `? new record type`: `derived-from` (which session this one continues) is a system line, `tools-used` a UI-state line; account ids (`session-owner`) and the CLI's data-flow bookkeeping are hidden and counted in `hidden N`.
+
 ## [0.1.3] — 2026-10-26
 
 **Search arrives.** Find words or a phrase in the open session and step through the hits; tool calls can fold into one line per run; Edit/Write results read as diffs. Also a round of robustness fixes found by auditing the viewer against the mistakes of similar tools — one odd field or block no longer breaks the file, nothing the viewer hides goes uncounted.
@@ -124,7 +140,8 @@ First public release.
 - GitHub Pages hosted live demo.
 - Single-file release build via CI — one HTML with marked.min.js inlined, available as a release asset.
 
-[Unreleased]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.0...v0.1.1

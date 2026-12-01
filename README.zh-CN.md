@@ -16,7 +16,7 @@
 
 # Claude Code Chat Viewer
 
-在浏览器中阅读你的 Claude Code 对话历史。Claude Code 把每次会话保存为 `~/.claude/projects/` 下的一个 JSONL 文件；在这里打开它，它就会变成可读的消息流——你的消息、Claude 的回复、思考过程（thinking）、工具调用及其结果、子代理报告——并带有搜索、过滤器和阅读模式。只有一个 HTML 文件，无需服务器，无需安装，离线可用；任何数据都不会离开你的电脑。支持 Claude Code 2.1.310 及更早版本的会话记录格式。
+在浏览器中阅读你的 Claude Code 对话历史。Claude Code 把每次会话保存为 `~/.claude/projects/` 下的一个 JSONL 文件；在这里打开它，它就会变成可读的消息流——你的消息、Claude 的回复、思考过程（thinking）、工具调用及其结果、子代理报告——并带有搜索、过滤器和阅读模式。只有一个 HTML 文件，无需服务器，无需安装，离线可用；任何数据都不会离开你的电脑。支持 Claude Code 2.1.333 及更早版本的会话记录格式。
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-Unlicense-blue" alt="许可证：Unlicense" />

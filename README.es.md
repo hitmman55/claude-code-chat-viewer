@@ -16,7 +16,7 @@
 
 # Claude Code Chat Viewer
 
-Lee el historial de tus conversaciones con Claude Code en el navegador. Claude Code guarda cada sesión como un archivo JSONL en `~/.claude/projects/`; ábrelo aquí y se convierte en una lista legible —tus mensajes, las respuestas de Claude, el razonamiento (thinking), las llamadas a herramientas y sus resultados, los informes de los subagentes— con búsqueda, filtros y un modo lectura. Un solo archivo HTML, sin servidor, sin instalación, funciona sin conexión; nada sale de tu equipo. Compatible con el formato de transcripción hasta Claude Code 2.1.310.
+Lee el historial de tus conversaciones con Claude Code en el navegador. Claude Code guarda cada sesión como un archivo JSONL en `~/.claude/projects/`; ábrelo aquí y se convierte en una lista legible —tus mensajes, las respuestas de Claude, el razonamiento (thinking), las llamadas a herramientas y sus resultados, los informes de los subagentes— con búsqueda, filtros y un modo lectura. Un solo archivo HTML, sin servidor, sin instalación, funciona sin conexión; nada sale de tu equipo. Compatible con el formato de transcripción hasta Claude Code 2.1.333.
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-Unlicense-blue" alt="Licencia: Unlicense" />

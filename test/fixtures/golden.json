@@ -258,7 +258,7 @@
    "lastTs": "2026-10-25T10:00:00.000Z",
    "nUser": 1,
    "nAsst": 0,
-   "nService": 77,
+   "nService": 82,
    "newTypes": [
     "attachment:future_attachment",
     "future-record",
@@ -270,8 +270,11 @@
     "attachment:credential_org": 1,
     "attachment:task_reminder": 1,
     "attachment:total_tokens_reminder": 1,
+    "data-flow-incomplete": 1,
+    "data-flow-records": 1,
     "last-prompt": 1,
-    "mode": 1
+    "mode": 1,
+    "session-owner": 1
    },
    "bad": 1,
    "dups": 0,
@@ -672,6 +675,36 @@
     "hidden",
     "agent-setting",
     null,
+    null
+   ],
+   [
+    "hidden",
+    "session-owner",
+    null,
+    null
+   ],
+   [
+    "hidden",
+    "data-flow-records",
+    null,
+    null
+   ],
+   [
+    "hidden",
+    "data-flow-incomplete",
+    null,
+    null
+   ],
+   [
+    "ui",
+    "tools-used",
+    "🛠 tools-used",
+    null
+   ],
+   [
+    "system",
+    "derived-from",
+    "🍴 derived-from",
     null
    ],
    [
