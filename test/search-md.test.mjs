@@ -98,6 +98,20 @@ test("a block drawn as prose shows only its body: its summary line is not search
   assert.ok(T.textMatches(s[0].text, ["docs"]));
 });
 
+test("a backslash escape before a character we escape shows the character, not an entity", () => {
+  const shown1 = (md) => shown(md).trim();
+  // esc() turns `\"` into `\&quot;`: marked took `\&` as an escaped `&` and showed "&quot;"
+  assert.equal(shown1('use \\"q\\" here'), 'use "q" here');
+  assert.equal(shown1("\\'s \\<b\\> \\&"), "'s <b> &");
+  assert.equal(finds('say \\"hi\\"', "&quot;"), false);
+  // CommonMark: `\&` keeps what follows from being an entity
+  assert.equal(shown1("\\&quot;"), "&quot;");
+  assert.equal(shown1("a \\\\ b \\* c"), "a \\ b * c", "other escapes as before");
+  assert.equal(shown1("`\\\"`"), '\\"', "in code a backslash is just a backslash");
+  // a link title and text with an escaped quote
+  assert.equal(shown1('[a \\"b\\"](https://x.example/)'), 'a "b"');
+});
+
 test("a NUL the browser drops is dropped from the searched text too", () => {
   assert.equal(T.htmlText("<p>foo\0bar</p>"), "foobar");
 });

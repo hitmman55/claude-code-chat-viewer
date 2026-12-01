@@ -679,7 +679,7 @@
     <script>
       // Released version, shown in the header. Keep in step with CHANGELOG.md
       // (test/version.test.mjs); build-single.mjs refuses a different release tag.
-      const VERSION = "0.1.4";
+      const VERSION = "0.1.5";
 
       // ===== i18n =====
       const FILTER_BASENAMES = {
@@ -1126,6 +1126,18 @@
         return `<a href="${esc(url)}" rel="noopener noreferrer nofollow" target="_blank"${t}>${text}</a>`;
       };
       marked.setOptions({ renderer: mdRenderer, breaks: true, gfm: true });
+      // marked sees esc()-ed text: `\"` arrives as `\&quot;`, and marked would take `\&` as
+      // an escaped "&" and show "&quot;". A backslash before one of our entities escapes
+      // the character the entity stands for. (A source `\&quot;` arrives as `\&amp;quot;`:
+      // the escaped "&" is kept and "&quot;" shows as written, as CommonMark wants.)
+      marked.use({
+        tokenizer: {
+          escape(src) {
+            const m = /^\\(&(?:lt|gt|quot|#39|amp);)/.exec(src);
+            return m ? { type: "escape", raw: m[0], text: m[1] } : false;
+          },
+        },
+      });
       // ===== end markdown renderer =====
 
       // ===== truncation =====
@@ -1160,6 +1172,19 @@
       const preview = (s, n = 100) => {
         const p = safeSlice(s, n).replace(/\s+/g, " ").trim();
         return esc(p) + (s.length > n ? "…" : "");
+      };
+      // The header of a collapsed Markdown block: its first words as the body shows them
+      // (search reads the rendered text too), not the source with its ** and `. Only the
+      // start is rendered, cut at a line end so a cut rarely lands inside **bold**.
+      const mdPreview = (s, n = 100) => {
+        let src = safeSlice(s, n * 4);
+        const more = src.length < s.length;
+        if (more) {
+          const nl = src.lastIndexOf("\n");
+          if (nl > n) src = src.slice(0, nl);
+        }
+        const p = preview(htmlText(md(src)), n);
+        return more && !p.endsWith("…") ? p + "…" : p;
       };
 
       // ===== file loading =====
@@ -2914,7 +2939,7 @@
             ? esc(s.summary)
             : s.sensitive
               ? esc(L().chars(bodyText.length))
-              : `${L().chars(bodyText.length)} · ${preview(bodyText, 80)}`;
+              : `${L().chars(bodyText.length)} · ${(s.md && !isJson ? mdPreview : preview)(bodyText, 80)}`;
         const html =
           s.body == null
             ? `<div class="line">${summary}</div>`
@@ -3086,7 +3111,7 @@
         const shown = truncSvc(text);
         const html = svcDetails(
           "meta",
-          `${L().chars(text.length)} · ${preview(text, 80)}`,
+          `${L().chars(text.length)} · ${mdPreview(text, 80)}`,
           text,
           null,
           true,
@@ -3098,7 +3123,7 @@
         // <task-notification> blob from subagents — shown as service, with markdown inside
         const shown = truncSvc(text);
         const s = taskNoteSummary(text);
-        const html = svcDetails("task", s ? esc(s) : preview(text, 90), text, null, true);
+        const html = svcDetails("task", s ? esc(s) : mdPreview(text, 90), text, null, true);
         return entry("task-note", "task", ts, "📣", html, shown, text.length > MAX_SVC ? () => text : null);
       }
 

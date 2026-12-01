@@ -8,6 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Nothing yet.
 
+## [0.1.5] — 2026-12-02
+
+Two small fixes to what the feed shows.
+
+### Fixed
+
+- A backslash before a quote or angle bracket in Markdown (`use \"q\"`, `\<b\>`) shows the character, not `&quot;` / `&lt;`; search no longer finds the entity there. A typed `\&lt;` shows as `&lt;`, not `&amp;lt;`. On the author's 3 016 transcripts: 36 blocks read differently, none shows a stray entity.
+- The header of a collapsed block with Markdown (context injections, compaction summaries, subagent notes) previews the text as the block shows it — without `**` and backticks — so what the header shows is found by search.
+
 ## [0.1.4] — 2026-12-01
 
 Search finds what you see, and the transcript format is checked against Claude Code 2.1.333.
@@ -140,7 +149,8 @@ First public release.
 - GitHub Pages hosted live demo.
 - Single-file release build via CI — one HTML with marked.min.js inlined, available as a release asset.
 
-[Unreleased]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.1...v0.1.2
