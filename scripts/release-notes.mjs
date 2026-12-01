@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Release notes for a tag: the CHANGELOG section of that version plus the download
-// and privacy notes. Run after build-single.mjs — the asset size is read from dist/.
+// and privacy notes, then the same in every other UI language, folded: the version's
+// part from release-notes/<tag>/<lang>.md, the rest from release-notes/footer/<lang>.md.
+// A missing translation stops the release. Run after build-single.mjs — the asset size
+// is read from dist/.
 //
 // Usage: node scripts/release-notes.mjs v0.1.1 > dist/notes.md
 
@@ -33,6 +36,35 @@ const assetPath = path.join(repoRoot, "dist", asset);
 const sizeKb = fs.existsSync(assetPath) ? Math.round(fs.statSync(assetPath).size / 1024) : null;
 
 const repo = "https://github.com/hitmman55/claude-code-chat-viewer";
+
+// The UI languages other than English, in the README's order.
+const LANGS = [
+  ["ru", "Русский", "README.ru.md"],
+  ["es", "Español", "README.es.md"],
+  ["fr", "Français", "README.fr.md"],
+  ["zh", "中文", "README.zh-CN.md"],
+  ["ar", "العربية", "README.ar.md"],
+];
+const notesDir = path.join(repoRoot, "release-notes");
+const read = (...p) => {
+  const f = path.join(notesDir, ...p);
+  const t = fs.existsSync(f) ? fs.readFileSync(f, "utf8").trim() : "";
+  if (!t) {
+    console.error(`error: release-notes/${p.join("/")} is missing or empty — every UI language needs its notes`);
+    process.exit(1);
+  }
+  return t;
+};
+const translated = LANGS.map(([code, name, readme]) => {
+  const body = read(tag, `${code}.md`);
+  const footer = read("footer", `${code}.md`)
+    .replaceAll("{asset}", asset)
+    .replaceAll("{size}", sizeKb ? ` (${sizeKb} KB)` : "")
+    .replaceAll("{readme}", `${repo}/blob/main/${readme}`);
+  const rtl = code === "ar" ? ' dir="rtl"' : "";
+  return `<details${rtl}><summary><b>${name}</b></summary>\n\n${body}\n\n${footer}\n\n</details>`;
+}).join("\n\n");
+
 console.log(`${section}
 
 ## 📥 Download
@@ -51,4 +83,8 @@ The viewer makes no automatic network requests; your transcripts stay on your ma
 
 where \`<project-slug>\` is your working directory with every character other than a letter or digit replaced by \`-\`.
 
-[README](${repo}#claude-code-chat-viewer) · [Changelog](${repo}/blob/main/CHANGELOG.md) · Live demo with a "Try with example" button: <https://hitmman55.github.io/claude-code-chat-viewer/>`);
+[README](${repo}#claude-code-chat-viewer) · [Changelog](${repo}/blob/main/CHANGELOG.md) · Live demo with a "Try with example" button: <https://hitmman55.github.io/claude-code-chat-viewer/>
+
+---
+
+${translated}`);

@@ -17,6 +17,10 @@ Two small fixes to what the feed shows.
 - A backslash before a quote or angle bracket in Markdown (`use \"q\"`, `\<b\>`) shows the character, not `&quot;` / `&lt;`; search no longer finds the entity there. A typed `\&lt;` shows as `&lt;`, not `&amp;lt;`. On the author's 3 016 transcripts: 36 blocks read differently, none shows a stray entity.
 - The header of a collapsed block with Markdown (context injections, compaction summaries, subagent notes) previews the text as the block shows it — without `**` and backticks — so what the header shows is found by search.
 
+### Added
+
+- Release notes in all six languages of the interface: English, Русский, Español, Français, 中文, العربية.
+
 ## [0.1.4] — 2026-12-01
 
 Search finds what you see, and the transcript format is checked against Claude Code 2.1.333.
