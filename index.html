@@ -769,7 +769,7 @@
         </div>
         <label class="xp-check"><input type="checkbox" data-xk="reader" /> <span id="xp-reader-label"></span></label>
         <p id="xp-will"></p>
-        <p id="xp-busy" hidden></p>
+        <p id="xp-busy" role="status" hidden></p>
         <div id="xp-secrets" hidden>
           <span id="xp-secrets-text"></span>
           <button type="button" id="xp-show" aria-expanded="false" aria-controls="xp-list"></button>
@@ -852,10 +852,10 @@
           expSession: "Session",
           expResume: "Resume",
           expIncluded: "Included",
-          expCount: (n, m) => `${n} of ${m} records`,
+          expCount: (n, m) => `records: ${n} of ${m}`,
           expLost: (bad, dups, api) =>
             `Left out when reading: ${[bad && `broken lines ${bad}`, dups && `duplicates ${dups}`, api && `API log requests ${api}`].filter(Boolean).join(" · ")}`,
-          expWillExport: (n, m, tokens, size) => `Will export: ${n} of ${m} records · ≈${tokens} tokens · ${size}`,
+          expWillExport: (n, m, tokens, size) => `Records to export: ${n} of ${m} · ≈${tokens} tokens · ${size}`,
           expSecrets: (n) => `⚠ ${n} ${n === 1 ? "spot looks" : "spots look"} like a key or password`,
           expShow: "show",
           expHide: "hide",
@@ -932,10 +932,10 @@
           expSession: "Сессия",
           expResume: "Продолжить",
           expIncluded: "Включено",
-          expCount: (n, m) => `${n} из ${m} записей`,
+          expCount: (n, m) => `записей: ${n} из ${m}`,
           expLost: (bad, dups, api) =>
             `Не вошло при чтении: ${[bad && `битых строк ${bad}`, dups && `повторов ${dups}`, api && `запросов журнала API ${api}`].filter(Boolean).join(" · ")}`,
-          expWillExport: (n, m, tokens, size) => `Будет выгружено: ${n} из ${m} записей · ≈${tokens} ток. · ${size}`,
+          expWillExport: (n, m, tokens, size) => `Будет выгружено записей: ${n} из ${m} · ≈${tokens} ток. · ${size}`,
           expSecrets: (n) => `⚠ мест, похожих на ключ или пароль: ${n}`,
           expShow: "показать",
           expHide: "скрыть",
@@ -945,7 +945,7 @@
           expDownload: "Скачать .md",
           expCopy: "Скопировать",
           expBusy: "Собираю…",
-          expYou: "Ты",
+          expYou: "Вы",
           expFailed: "эту запись не удалось выгрузить",
           expFailedN: (n) => `не удалось выгрузить записей: ${n}`,
           expKB: "КБ",
@@ -1012,10 +1012,10 @@
           expSession: "Sesión",
           expResume: "Reanudar",
           expIncluded: "Incluido",
-          expCount: (n, m) => `${n} de ${m} registros`,
+          expCount: (n, m) => `registros: ${n} de ${m}`,
           expLost: (bad, dups, api) =>
             `Omitido al leer: ${[bad && `líneas dañadas ${bad}`, dups && `duplicados ${dups}`, api && `peticiones del registro de API ${api}`].filter(Boolean).join(" · ")}`,
-          expWillExport: (n, m, tokens, size) => `Se exportarán: ${n} de ${m} registros · ≈${tokens} tokens · ${size}`,
+          expWillExport: (n, m, tokens, size) => `Registros a exportar: ${n} de ${m} · ≈${tokens} tokens · ${size}`,
           expSecrets: (n) => `⚠ ${n} ${n === 1 ? "fragmento parece" : "fragmentos parecen"} una clave o contraseña`,
           expShow: "mostrar",
           expHide: "ocultar",
@@ -1025,7 +1025,7 @@
           expDownload: "Descargar .md",
           expCopy: "Copiar",
           expBusy: "Generando…",
-          expYou: "Tú",
+          expYou: "Usted",
           expFailed: "este registro no se pudo exportar",
           expFailedN: (n) => `registros que no se pudieron exportar: ${n}`,
           expKB: "KB",
@@ -1093,10 +1093,10 @@
           expSession: "Session",
           expResume: "Reprendre",
           expIncluded: "Inclus",
-          expCount: (n, m) => `${n} sur ${m} enregistrements`,
+          expCount: (n, m) => `enregistrements : ${n} sur ${m}`,
           expLost: (bad, dups, api) =>
             `Écarté à la lecture : ${[bad && `lignes illisibles ${bad}`, dups && `doublons ${dups}`, api && `requêtes du journal API ${api}`].filter(Boolean).join(" · ")}`,
-          expWillExport: (n, m, tokens, size) => `À exporter : ${n} sur ${m} enregistrements · ≈${tokens} jetons · ${size}`,
+          expWillExport: (n, m, tokens, size) => `Enregistrements à exporter : ${n} sur ${m} · ≈${tokens} jetons · ${size}`,
           expSecrets: (n) => `⚠ ${n} ${n === 1 ? "passage ressemble" : "passages ressemblent"} à une clé ou un mot de passe`,
           expShow: "afficher",
           expHide: "masquer",
@@ -1106,7 +1106,7 @@
           expDownload: "Télécharger .md",
           expCopy: "Copier",
           expBusy: "Génération…",
-          expYou: "Toi",
+          expYou: "Vous",
           expFailed: "cet enregistrement n’a pas pu être exporté",
           expFailedN: (n) => `enregistrements non exportés : ${n}`,
           expKB: "Ko",
@@ -1173,10 +1173,10 @@
           expSession: "会话",
           expResume: "继续",
           expIncluded: "包含",
-          expCount: (n, m) => `${n} / ${m} 条记录`,
+          expCount: (n, m) => `记录：${n} / ${m}`,
           expLost: (bad, dups, api) =>
             `读取时未纳入：${[bad && `损坏的行 ${bad}`, dups && `重复 ${dups}`, api && `API 日志请求 ${api}`].filter(Boolean).join(" · ")}`,
-          expWillExport: (n, m, tokens, size) => `将导出：${n} / ${m} 条记录 · ≈${tokens} Token · ${size}`,
+          expWillExport: (n, m, tokens, size) => `将导出的记录：${n} / ${m} · ≈${tokens} Token · ${size}`,
           expSecrets: (n) => `⚠ ${n} 处内容疑似密钥或密码`,
           expShow: "显示",
           expHide: "隐藏",
@@ -1253,10 +1253,10 @@
           expSession: "الجلسة",
           expResume: "الاستئناف",
           expIncluded: "المُضمَّن",
-          expCount: (n, m) => `${n} من ${m} سجلًا`,
+          expCount: (n, m) => `السجلات: ${n} من ${m}`,
           expLost: (bad, dups, api) =>
             `لم يُدرَج عند القراءة: ${[bad && `أسطر تالفة ${bad}`, dups && `تكرارات ${dups}`, api && `طلبات سجل API ${api}`].filter(Boolean).join(" · ")}`,
-          expWillExport: (n, m, tokens, size) => `سيُصدَّر: ${n} من ${m} سجلًا · ‎≈${tokens}‎ رمزًا · ${size}`,
+          expWillExport: (n, m, tokens, size) => `السجلات المراد تصديرها: ${n} من ${m} · الرموز: ‎≈${tokens}‎ · ${size}`,
           expSecrets: (n) => `⚠ مواضع تشبه مفتاحًا أو كلمة مرور: ${n}`,
           expShow: "إظهار",
           expHide: "إخفاء",
@@ -1345,9 +1345,6 @@
       const langSel = document.getElementById("lang");
       const themeBtn = document.getElementById("theme");
 
-      const FILTERS = ["thinking", "tools", "results", "system", "hooks", "ui"];
-      const fbox = Object.fromEntries(FILTERS.map((k) => [k, document.getElementById("f-" + k)]));
-      Object.values(fbox).forEach((el) => el.addEventListener("change", applyFilters));
       const readerBox = document.getElementById("reader-mode");
       const readerLabel = document.getElementById("reader-mode-label");
       readerBox.addEventListener("change", () => {
@@ -2265,6 +2262,8 @@
       }
 
       // ----- small cards and header facts (2026-10-26) -----
+      // The heading of a diff (patchView): the feed's card and the export block share it.
+      const diffSummary = (p) => joinDot("📝 diff", p.file, `+${p.add} −${p.del}`);
       // An Edit/Write result carries the CLI's own diff: hunks of " "/"-"/"+" lines.
       function patchView(tur) {
         const hunks = tur && typeof tur === "object" && Array.isArray(tur.structuredPatch) ? tur.structuredPatch : [];
@@ -2414,6 +2413,8 @@
         const low = fold(text).replace(/\s+/g, " ");
         return terms.every((t) => low.includes(t));
       };
+      // The filters, in the order of the toolbar and of the export dialog (data-xk boxes).
+      const FILTERS = ["thinking", "tools", "results", "system", "hooks", "ui"];
       // Which entry kinds the filters show — the same table as the CSS rules
       // main.hide-<filter> .e.<class> and main.reader-mode (keep the two in step).
       const FILTER_CLASSES = {
@@ -2502,7 +2503,7 @@
               const kind = "tool-result" + (b.is_error ? " error" : "");
               if (p) {
                 const diff = p.lines.map((l) => l.s).join("\n");
-                const summary = joinDot("📝 diff", p.file, `+${p.add} −${p.del}`);
+                const summary = diffSummary(p);
                 if (full) add(kind, null, Infinity, false, false, { summary, body: diff, lang: "diff" });
                 else add(kind, `${diff.slice(0, MAX_SVC)}\n${safeSlice(text, 100)}`, MAX_SVC + 101, false, false, { summary, body: bound(diff, MAX_SVC), lang: "diff" });
               } else add(kind, text, MAX_SVC);
@@ -3058,7 +3059,8 @@
       // Tags that break the surrounding <details> frame or hide text, anywhere in a line.
       const FRAME_TAG = /<(?=!--|\/?details|\/?summary)/gi;
       // HTML blocks that run to their closing tag — without one, to the end of the file
-      // (CommonMark kinds 1–5: <script/pre/style/textarea, <!--, <?, <!X, <![CDATA[).
+      // (CommonMark kinds 1–5: the script/pre/style/textarea tags, comments, <?, <!X and CDATA;
+      // no literal opening script tag here — inside a page script it would confuse the HTML parser).
       const HTML_BLOCK = /^ {0,3}<(?=\?|!\[CDATA\[|![A-Za-z]|(?:script|pre|style|textarea)(?:[\s>]|$))/i;
 
       // fix() applied to the parts of a line outside inline code spans. A run of n backticks
@@ -3179,8 +3181,6 @@
         return `UTC${off < 0 ? "-" : "+"}${String(Math.floor(a / 60)).padStart(2, "0")}:${String(a % 60).padStart(2, "0")}`;
       }
 
-      // The filters in the order of the toolbar (FILTERS lives with the DOM refs, which tests do not load).
-      const EXPORT_KINDS = ["thinking", "tools", "results", "system", "hooks", "ui"];
       // The filter a block kind belongs to ("tool-use" → "tools"), or null.
       const filterOfKind = (kind) => {
         const cls = toStr(kind).split(/\s+/);
@@ -3291,7 +3291,7 @@
           }
         }
 
-        const kinds = filters.reader ? t.readerMode : EXPORT_KINDS.filter((k) => filters[k]).map((k) => t.filter[k]).join(", ") || "—";
+        const kinds = filters.reader ? t.readerMode : FILTERS.filter((k) => filters[k]).map((k) => t.filter[k]).join(", ") || "—";
         head.push(`- ${t.expIncluded}: ${kinds} · ${t.expCount(n, m)}`);
         if (failed) head.push(`- ⚠ ${t.expFailedN(failed)}`);
         if (meta.bad || meta.dups || meta.apiReq) head.push(`- ${t.expLost(meta.bad, meta.dups, meta.apiReq)}`);
@@ -3917,7 +3917,7 @@
         const cls = { "+": "d-add", "-": "d-del", "@": "d-hunk", " ": "" };
         const body = shown.map((l) => `<span class="${cls[l.t]}">${esc(l.s)}</span>`).join("\n");
         const more = shown.length < p.lines.length ? `\n… [+${L().lines(p.lines.length - shown.length)}]` : "";
-        const summary = esc(joinDot("📝 diff", p.file, `+${p.add} −${p.del}`)) + " · " + preview(text, 80);
+        const summary = esc(diffSummary(p)) + " · " + preview(text, 80);
         const html = `<details class="svc tool-result"><summary>${summary}</summary><div class="content"><pre class="diff"><code>${body}${esc(more)}</code></pre></div></details>`;
         return entry("tool-result", "result", ts, "result", html, truncSvc(text), cutHit || text.length > MAX_SVC ? full : null);
       }
@@ -4050,6 +4050,10 @@
         panelState = null;
       });
 
+      // The toolbar's filter boxes. Here, not with the DOM refs: FILTERS (rules section) is
+      // defined further down the script than those.
+      const fbox = Object.fromEntries(FILTERS.map((k) => [k, document.getElementById("f-" + k)]));
+      Object.values(fbox).forEach((el) => el.addEventListener("change", applyFilters));
       function applyFilters() {
         for (const k of FILTERS) chatEl.classList.toggle("hide-" + k, !fbox[k].checked);
       }
@@ -4138,7 +4142,7 @@
       let xpOut = null; // what download and copy hand out
       let xpCopyTimer = 0;
 
-      const xpFilters = () => Object.fromEntries([...EXPORT_KINDS, "reader"].map((k) => [k, xpBoxes[k].checked]));
+      const xpFilters = () => Object.fromEntries([...FILTERS, "reader"].map((k) => [k, xpBoxes[k].checked]));
       function utf8Bytes(text) {
         let n = 0;
         for (let i = 0; i < text.length; i++) {
@@ -4497,7 +4501,7 @@
       searchMineEl.addEventListener("change", runSearch);
       document.addEventListener("keydown", (e) => {
         const t = e.target;
-        if (panel.open || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName ?? "") || t?.isContentEditable) return;
+        if (panel.open || xp.open || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName ?? "") || t?.isContentEditable) return;
         if (e.key === "/") {
           e.preventDefault();
           searchEl.focus();

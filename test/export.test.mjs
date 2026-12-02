@@ -16,7 +16,7 @@ const T = new Function(
   section("triage") +
     section("rules") +
     section("export") +
-    "\nreturn { buildIndex, rowBlocks, MAX_PROSE, MAX_SVC, mdFence, mdCode, defuseProse, escSummary, sessionTitle, exportMeta, exportMarkdown, exportFileName, SECRET_PATTERNS, findSecrets, redactSecrets, estimateTokens };",
+    "\nreturn { FILTERS, FILTER_CLASSES, diffSummary, buildIndex, rowBlocks, MAX_PROSE, MAX_SVC, mdFence, mdCode, defuseProse, escSummary, sessionTitle, exportMeta, exportMarkdown, exportFileName, SECRET_PATTERNS, findSecrets, redactSecrets, estimateTokens };",
 )();
 
 const asst = (...content) => ({ type: "assistant", message: { role: "assistant", content }, timestamp: "2026-04-21T10:00:00.000Z" });
@@ -743,5 +743,41 @@ test("export labels read in every language", () => {
       assert.ok(!/undefined|NaN|\[object/.test(s), `${lang}: ${s}`);
     assert.ok(t.expCount(3, 7).includes("3") && t.expCount(3, 7).includes("7"), lang);
     assert.ok(["12k", "4 KB"].every((x) => t.expWillExport(3, 7, "12k", "4 KB").includes(x)), lang);
+  }
+});
+
+// ---- Small things of the final review ----
+test("FILTERS is the one list of filters: classes, toolbar and dialog boxes follow it", () => {
+  assert.deepEqual(T.FILTERS, ["thinking", "tools", "results", "system", "hooks", "ui"]);
+  assert.deepEqual(Object.keys(T.FILTER_CLASSES).sort(), [...T.FILTERS].sort());
+  const xk = [...html.matchAll(/data-xk="([a-z]+)"/g)].map((x) => x[1]);
+  assert.deepEqual(xk, [...T.FILTERS, "reader"], "the dialog's boxes, in toolbar order");
+  for (const k of T.FILTERS) assert.ok(html.includes(`id="f-${k}"`), `toolbar box f-${k}`);
+  assert.ok(!/EXPORT_KINDS|thinking: true, tools: true/.test(section("export")), "no copy of the list in the export");
+});
+
+test("n/N do not move the feed under the export dialog", () => {
+  assert.match(html, /document\.addEventListener\("keydown", \(e\) => \{\s*const t = e\.target;\s*if \(panel\.open \|\| xp\.open \|\|/);
+});
+
+test("the building line is announced", () => {
+  assert.match(html, /<p id="xp-busy" role="status" hidden><\/p>/);
+});
+
+test("the diff heading is built in one place", () => {
+  assert.equal(html.split('joinDot("📝 diff"').length - 1, 1);
+  const p = { file: "a.txt", add: 2, del: 1, lines: [] };
+  assert.equal(T.diffSummary(p), "📝 diff · a.txt · +2 −1");
+});
+
+test("the header names the human neutrally", () => {
+  const I18N = dicts();
+  assert.deepEqual([I18N.ru.expYou, I18N.fr.expYou, I18N.es.expYou], ["Вы", "Vous", "Usted"]);
+});
+
+test("counts read without plural agreement: label, then the numbers", () => {
+  for (const [lang, t] of Object.entries(dicts())) {
+    assert.match(t.expCount(3, 7), /[:：]\s?3\s\S+\s7$/, `${lang}: ${t.expCount(3, 7)}`);
+    assert.match(t.expWillExport(3, 7, "12k", "4 KB"), /[:：]\s?3\s\S+\s7\s·/, `${lang}: ${t.expWillExport(3, 7, "12k", "4 KB")}`);
   }
 });
