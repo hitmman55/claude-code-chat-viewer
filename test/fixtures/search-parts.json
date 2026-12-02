@@ -223,7 +223,7 @@
  [
   {
    "kind": "tool-result",
-   "text": "The file /demo/package.json has been updated successfully.",
+   "text": "@@ -3,6 +3,6 @@\n   \"version\": \"1.0.0\",\n   \"scripts\": {\n     \"start\": \"node index.js\",\n-    \"test\": \"node --test\"\n+    \"test\": \"node --test --test-timeout=30000\"\n   }\n }\nThe file /demo/package.json has been updated successfully.",
    "human": false
   }
  ],
