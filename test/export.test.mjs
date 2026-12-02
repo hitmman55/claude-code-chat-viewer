@@ -349,3 +349,57 @@ test("estimateTokens", () => {
   assert.equal(T.estimateTokens(""), 0);
   assert.equal(T.estimateTokens("abc"), 1);
 });
+
+test("JSON form of a password is found, plain and escaped", () => {
+  const val = X(16);
+  const plain = JSON.stringify({ password: val });
+  const escaped = JSON.stringify({ cmd: JSON.stringify({ api_key: val, note: "ok" }) });
+  assert.ok(plain.includes('"password":"'), plain);
+  assert.ok(escaped.includes('\\"api_key\\":\\"'), escaped);
+  for (const text of [plain, escaped, `{"password": "${val}"}`, `password = '${val}'`]) {
+    assert.equal(T.findSecrets(text).length, 1, text);
+    const out = T.redactSecrets(text, "[R]");
+    assert.ok(!out.includes(X(5)), out);
+    assert.deepEqual(T.findSecrets(out), []);
+  }
+});
+
+test("no pattern is super-linear on a long run without terminator", () => {
+  const MB = 1_000_000;
+  const inputs = {
+    "eyJ repeated": "eyJ".repeat(40_000),
+    "eyJ run": "eyJ" + "a".repeat(MB),
+    "eyJ then one dot": "eyJ" + "a".repeat(20) + "." + "a".repeat(MB),
+    "sk-ant run": "sk-ant-" + "a".repeat(MB),
+    "sk- repeated": "sk-".repeat(MB / 3),
+    "ghp_ repeated": "ghp_".repeat(MB / 4),
+    "github_pat_ repeated": "github_pat_".repeat(MB / 11),
+    "AKIA repeated": "AKIA".repeat(MB / 4),
+    "xoxb- repeated": "xoxb-".repeat(MB / 5),
+    "BEGIN repeated": "-----BEGIN ".repeat(MB / 11),
+    "BEGIN then letters": "-----BEGIN " + "A ".repeat(MB / 2),
+    "Bearer repeated": "Bearer ".repeat(MB / 7),
+    "Bearer run": "Bearer " + "a".repeat(MB),
+    "password repeated": "password=".repeat(MB / 9),
+    "password then spaces": "password" + " ".repeat(MB),
+    "password then quotes": "password" + '"'.repeat(MB),
+    "password then backslashes": "password" + "\\".repeat(MB),
+    "password: then quotes": "password:" + '"'.repeat(MB),
+    "token repeated": "token ".repeat(MB / 6),
+  };
+  for (const [name, text] of Object.entries(inputs)) {
+    let t0 = performance.now();
+    T.findSecrets(text);
+    const found = performance.now() - t0;
+    t0 = performance.now();
+    T.redactSecrets(text, "[R]");
+    const redacted = performance.now() - t0;
+    assert.ok(found < 1000 && redacted < 1000, `${name}: find ${Math.round(found)} ms, redact ${Math.round(redacted)} ms`);
+  }
+});
+
+test("a JWT is not matched from the middle of a base64 word", () => {
+  const jwt = "eyJ" + X(12) + "." + X(12) + "." + X(12);
+  assert.equal(T.findSecrets("a " + jwt).length, 1);
+  assert.equal(T.findSecrets("Xx" + jwt).length, 0);
+});
