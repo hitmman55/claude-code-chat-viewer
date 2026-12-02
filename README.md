@@ -108,6 +108,13 @@ Often Claude Code works on a remote Linux machine while you read on a Mac or a W
 - **Auto theme** — the viewer follows your system's `prefers-color-scheme` by default. Click the sun/moon button to pin a choice; pinned choice persists across sessions.
 - **Six UI languages** — English, Русский, Español, Français, 中文, العربية. Arabic switches to RTL. Picker in the header, preference saved. Switching keeps your place: the records already loaded, the blocks you opened, the entry at the top of the screen.
 
+### Export to Markdown
+
+- **⬇ Export** — a header button next to `📋 claude --resume`, shown while a session is open. It opens a dialog with the same checkboxes as above the feed (Thinking, Tools, Results, System / meta, Hooks, UI state) plus Reader mode. They start as the feed has them; changing them in the dialog leaves the feed alone.
+- **What the file holds** — a header (project, branch, dates, session id, the resume command, which kinds of records are included, "N of M records", anything left out while reading), then the conversation. Text is exported in full, without the display caps above. Your messages and Claude's replies stay Markdown; thinking, tool calls and results are folded into collapsible `<details>` blocks, tool output and JSON sit in code blocks; images are a caption, not embedded. Labels are in the interface language. A record type the viewer doesn't know yet goes in as raw JSON when its filter is on.
+- **Keys and passwords** — the dialog shows "Will export: N of M records · ≈tokens · size" and counts the spots that look like a key or a password (known key formats, `token=` / `password=` with a long value); "show" lists them, masked. "Replace them with [redacted]" is on by default and applies to both **Download .md** and **Copy**. This is a heuristic: it can flag harmless text and can miss an unusual secret — read the file before you share it.
+- **Nothing is sent anywhere** — the file is built in the page; **Download .md** saves it locally (works from `file://`), **Copy** puts it on the clipboard.
+
 ### Performance & safety
 
 - **Streaming parse** — `.jsonl` is read via `file.stream()` + `TextDecoderStream`, not loaded as a single string.
@@ -154,7 +161,7 @@ Everything runs locally in your browser. The viewer itself makes **no automatic 
 ## Known limits
 
 - The file is read as a stream, but all its records stay in memory. Measured in Chromium: 200 MB (30 000 records) opens in ~3 s and takes ~170 MB of memory; API request logs, skipped while reading, don't count. Reading such a file to the end is heavier: loading every chunk (12 000 entries) takes ~40 s and ~1 GB of browser memory, and each later chunk draws slower. A feed that draws only what is on screen, and files of several GB, are not implemented yet.
-- No export of a whole session (the goal is viewing, not conversion); a single entry can be saved through `⤢` → Save file.
+- Export is Markdown only and always of the whole session: no choice of a part of the conversation, no full subagent transcripts inside the file (their reports stay where the feed shows them). A single entry can be saved through `⤢` → Save file.
 - No syntax highlighting in code blocks (intentional — kept dependencies minimal).
 - A message you edited and resent appears twice — conversation branches are not drawn as a tree yet.
 - Badges of service records show the raw record type (e.g. `hook_success`), untranslated — that way new record types need no translation.

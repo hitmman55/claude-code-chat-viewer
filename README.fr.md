@@ -108,6 +108,13 @@ Souvent, Claude Code travaille sur une machine Linux distante pendant que vous l
 - **Thème automatique** — la visionneuse suit le `prefers-color-scheme` du système par défaut. Cliquez sur le bouton soleil/lune pour épingler un choix ; le choix épinglé persiste entre les sessions.
 - **Six langues d'interface** — English, Русский, Español, Français, 中文, العربية. L'arabe bascule en RTL. Sélecteur dans l'en-tête, préférence sauvegardée. Changer de langue conserve votre position : les enregistrements déjà chargés, les blocs ouverts, l'entrée en haut de l'écran.
 
+### Exporter en Markdown
+
+- **⬇ Exporter** — bouton dans l'en-tête, à côté de `📋 claude --resume`, visible tant qu'une session est ouverte. Il ouvre une fenêtre avec les mêmes cases qu'au-dessus du fil (« Réflexion », « Outils », « Résultats », « Système / méta », « Hooks », « État UI ») plus « Mode lecture ». À l'ouverture elles sont comme dans le fil ; les modifier dans la fenêtre ne touche pas au fil.
+- **Ce que contient le fichier** — un en-tête (projet, branche, dates, identifiant de session, la commande de reprise, les types d'enregistrements inclus, « N sur M enregistrements », ce qui a été écarté à la lecture), puis la conversation. Le texte est exporté en entier, sans les limites d'affichage ci-dessus. Vos messages et les réponses de Claude restent du Markdown ; la réflexion, les appels et les résultats d'outils sont repliés dans des blocs `<details>` dépliables, la sortie des outils et le JSON sont dans des blocs de code ; les images sont une légende, sans intégration. Les libellés sont dans la langue de l'interface. Un type d'enregistrement que la visionneuse ne connaît pas encore est inclus en JSON brut si son filtre est activé.
+- **Clés et mots de passe** — la fenêtre affiche « À exporter : N sur M enregistrements · ≈jetons · taille » et compte les passages qui ressemblent à une clé ou un mot de passe (formats de clés connus, `token=` / `password=` avec une longue valeur) ; « afficher » les liste, masqués. « Les remplacer par [masqué] » est activé par défaut et vaut aussi bien pour « Télécharger .md » que pour « Copier ». C'est une heuristique : elle peut signaler un texte inoffensif et laisser passer un secret inhabituel ; relisez le fichier avant de le partager.
+- **Rien n'est envoyé nulle part** — le fichier est construit dans la page ; « Télécharger .md » l'enregistre en local (fonctionne depuis `file://`), « Copier » le place dans le presse-papiers.
+
 ### Performance et sécurité
 
 - **Analyse en streaming** — `.jsonl` est lu via `file.stream()` + `TextDecoderStream`, pas chargé comme une seule chaîne.
@@ -154,7 +161,7 @@ Tout fonctionne localement dans votre navigateur. La visionneuse elle-même **n'
 ## Limitations connues
 
 - Le fichier est lu en streaming, mais tous ses enregistrements restent en mémoire. Mesuré sous Chromium : 200 Mo (30 000 enregistrements) s'ouvrent en ~3 s et occupent ~170 Mo de mémoire ; les journaux de requêtes API, ignorés à la lecture, ne comptent pas. Lire un tel fichier jusqu'au bout est plus lourd : charger tous les lots (12 000 entrées) prend ~40 s et ~1 Go de mémoire du navigateur, et chaque lot suivant s'affiche plus lentement. Un fil qui n'affiche que ce qui est à l'écran et la prise en charge des fichiers de plusieurs Go ne sont pas encore implémentés.
-- Pas d'export d'une session entière (l'objectif est la visualisation, pas la conversion) ; une entrée isolée peut être enregistrée via `⤢` → « Enregistrer le fichier ».
+- L'export se fait uniquement en Markdown et toujours pour la session entière : pas de choix d'une partie de la conversation, pas de transcriptions complètes des sous-agents dans le fichier (leurs rapports restent là où le fil les montre). Une entrée isolée peut être enregistrée via `⤢` → « Enregistrer le fichier ».
 - Pas de coloration syntaxique dans les blocs de code (choix assumé pour garder les dépendances minimales).
 - Un message modifié puis renvoyé apparaît deux fois : les branches de la conversation ne sont pas encore dessinées en arbre.
 - Les badges des enregistrements de service affichent le nom brut du type (par ex. `hook_success`), non traduit : ainsi, les nouveaux types n'ont besoin d'aucune traduction.

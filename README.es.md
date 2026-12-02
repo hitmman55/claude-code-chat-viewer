@@ -108,6 +108,13 @@ A menudo Claude Code trabaja en una máquina Linux remota mientras tú lees en u
 - **Tema automático** — el visor sigue el `prefers-color-scheme` del sistema por defecto. Pulsa el botón sol/luna para fijar una elección; la elección fijada persiste entre sesiones.
 - **Seis idiomas de interfaz** — English, Русский, Español, Français, 中文, العربية. El árabe cambia a RTL. Selector en la cabecera, preferencia guardada. Al cambiar de idioma no pierdes tu sitio: los registros ya cargados, los bloques que abriste, la entrada en la parte superior de la pantalla.
 
+### Exportar a Markdown
+
+- **⬇ Exportar** — botón en la cabecera, junto a `📋 claude --resume`, visible mientras hay una sesión abierta. Abre un cuadro con las mismas casillas que sobre el feed («Pensamiento», «Herramientas», «Resultados», «Sistema / meta», «Hooks», «Estado UI») más «Modo lectura». Al abrirlo están como en el feed; cambiarlas en el cuadro no toca el feed.
+- **Qué contiene el archivo** — una cabecera (proyecto, rama, fechas, id de la sesión, el comando para reanudarla, qué tipos de registros se incluyen, «N de M registros», lo que se dejó fuera al leer) y después la conversación. El texto se exporta completo, sin los límites de visualización indicados arriba. Tus mensajes y las respuestas de Claude siguen siendo Markdown; el pensamiento, las llamadas y los resultados de herramientas van en bloques plegables `<details>`, y la salida de las herramientas y el JSON, en bloques de código; las imágenes, como una leyenda, sin incrustar. Las etiquetas están en el idioma de la interfaz. Un tipo de registro que el visor aún no conoce entra como JSON en bruto si su filtro está activo.
+- **Claves y contraseñas** — el cuadro muestra «Se exportarán: N de M registros · ≈tokens · tamaño» y cuenta los fragmentos que parecen una clave o una contraseña (formatos de clave conocidos, `token=` / `password=` con un valor largo); «mostrar» los enumera, enmascarados. «Sustituirlos por [oculto]» está activado por defecto y vale tanto para «Descargar .md» como para «Copiar». Es una heurística: puede marcar texto inofensivo y pasar por alto un secreto poco habitual; lee el archivo antes de compartirlo.
+- **Nada sale a ninguna parte** — el archivo se construye en la página; «Descargar .md» lo guarda en local (funciona desde `file://`) y «Copiar» lo pone en el portapapeles.
+
 ### Rendimiento y seguridad
 
 - **Parseo en streaming** — `.jsonl` se lee vía `file.stream()` + `TextDecoderStream`, no se carga como una sola cadena.
@@ -154,7 +161,7 @@ Todo funciona localmente en tu navegador. El visor en sí **no realiza peticione
 ## Limitaciones conocidas
 
 - El archivo se lee en streaming, pero todos sus registros permanecen en memoria. Medido en Chromium: 200 MB (30 000 registros) se abren en ~3 s y ocupan ~170 MB de memoria; el historial de peticiones a la API, que se omite al leer, no cuenta. Leer un archivo así hasta el final es más pesado: cargar todos los lotes (12 000 entradas) lleva ~40 s y ~1 GB de memoria del navegador, y cada lote posterior tarda más en renderizarse. Aún no están implementados ni una lista que renderice solo lo que se ve en pantalla ni los archivos de varios GB.
-- No se puede exportar una sesión completa (el objetivo es visualizar, no convertir); una sola entrada puede guardarse con `⤢` → «Guardar archivo».
+- La exportación es solo a Markdown y siempre de la sesión entera: no se puede elegir una parte de la conversación ni incluir las transcripciones completas de los subagentes (sus informes quedan donde los muestra el feed). Una sola entrada se puede guardar con `⤢` → «Guardar archivo».
 - Sin resaltado de sintaxis en bloques de código (decisión consciente para minimizar dependencias).
 - Un mensaje que editaste y volviste a enviar aparece dos veces: las ramas de la conversación aún no se dibujan como árbol.
 - Las etiquetas de los registros de servicio muestran el nombre en bruto del tipo (p. ej. `hook_success`), sin traducir: así los tipos nuevos no necesitan traducción.
