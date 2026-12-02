@@ -155,6 +155,9 @@
         font-size: 12px;
         font-family: ui-monospace, monospace;
       }
+      #export {
+        font-size: 12px;
+      }
       pre.diff .d-add {
         color: var(--c-assistant);
       }
@@ -340,7 +343,8 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .fp-bar button {
+      .fp-bar button,
+      #xp-body button {
         color: var(--text);
         background: var(--bg-3);
         border: 1px solid var(--border);
@@ -351,7 +355,9 @@
         cursor: pointer;
       }
       .fp-bar button:hover:not(:disabled),
-      .fp-bar button:focus-visible {
+      .fp-bar button:focus-visible,
+      #xp-body button:hover:not(:disabled),
+      #xp-body button:focus-visible {
         border-color: var(--accent);
         outline: none;
       }
@@ -359,7 +365,8 @@
         border-color: var(--accent);
         color: var(--accent);
       }
-      .fp-bar button:disabled {
+      .fp-bar button:disabled,
+      #xp-body button:disabled {
         opacity: 0.45;
         cursor: not-allowed;
       }
@@ -368,6 +375,76 @@
         min-height: 0;
         overflow: auto;
         padding: 14px;
+      }
+      /* Export dialog: the full-text panel's frame, as tall as its content. */
+      #export-panel {
+        width: min(640px, 95vw);
+        max-height: 90vh;
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+      }
+      #export-panel::backdrop {
+        background: rgba(0, 0, 0, 0.55);
+      }
+      #xp-title {
+        flex: 1 1 12em;
+        font-weight: 600;
+      }
+      #xp-body {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px;
+        font-size: 13px;
+      }
+      #xp-body p {
+        margin: 0;
+      }
+      #xp-body .xp-check {
+        cursor: pointer;
+        user-select: none;
+        color: var(--muted);
+      }
+      #xp-body input {
+        margin-inline-end: 4px;
+        vertical-align: middle;
+      }
+      #xp-busy,
+      #xp-name {
+        font-size: 12px;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+      #xp-name {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      }
+      #xp-secrets {
+        color: var(--c-meta);
+        line-height: 2;
+      }
+      #xp-secrets .xp-check {
+        margin-inline-start: 8px;
+      }
+      #xp-list {
+        margin: 4px 0 0;
+        padding-inline-start: 20px;
+        max-height: 12em;
+        overflow: auto;
+        color: var(--text);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      #xp-list code {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      }
+      .xp-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: flex-end;
       }
       #fp-body > pre {
         margin: 0;
@@ -660,6 +737,7 @@
       <div id="statsbar">
         <div id="stats"></div>
         <button type="button" id="resume" hidden>📋 claude --resume</button>
+        <button type="button" id="export" hidden></button>
       </div>
     </header>
     <main id="chat"><div class="empty" id="emptyState"></div></main>
@@ -674,6 +752,36 @@
         <button type="button" id="fp-close"></button>
       </div>
       <div id="fp-body"></div>
+    </dialog>
+    <dialog id="export-panel" aria-labelledby="xp-title">
+      <div class="fp-bar">
+        <span id="xp-title"></span>
+        <button type="button" id="xp-close"></button>
+      </div>
+      <div id="xp-body">
+        <div class="filters">
+          <label><input type="checkbox" data-xk="thinking" /> <span class="f-label" data-k="thinking"></span></label>
+          <label><input type="checkbox" data-xk="tools" /> <span class="f-label" data-k="tools"></span></label>
+          <label><input type="checkbox" data-xk="results" /> <span class="f-label" data-k="results"></span></label>
+          <label><input type="checkbox" data-xk="system" /> <span class="f-label" data-k="system"></span></label>
+          <label><input type="checkbox" data-xk="hooks" /> <span class="f-label" data-k="hooks"></span></label>
+          <label><input type="checkbox" data-xk="ui" /> <span class="f-label" data-k="ui"></span></label>
+        </div>
+        <label class="xp-check"><input type="checkbox" data-xk="reader" /> <span id="xp-reader-label"></span></label>
+        <p id="xp-will"></p>
+        <p id="xp-busy" hidden></p>
+        <div id="xp-secrets" hidden>
+          <span id="xp-secrets-text"></span>
+          <button type="button" id="xp-show" aria-expanded="false" aria-controls="xp-list"></button>
+          <label class="xp-check"><input type="checkbox" id="xp-redact" checked /> <span id="xp-redact-label"></span></label>
+          <ul id="xp-list" hidden></ul>
+        </div>
+        <p><bdi id="xp-name"></bdi></p>
+        <div class="xp-actions">
+          <button type="button" id="xp-download"></button>
+          <button type="button" id="xp-copy"></button>
+        </div>
+      </div>
     </dialog>
 
     <script>
@@ -736,6 +844,30 @@
           badLines: (n) => `broken lines skipped: ${n}`,
           copyResume: "Copy the command that resumes this session",
           tokens: (i, o) => `tokens ↑${i} ↓${o}`,
+          exportBtn: "⬇ Export",
+          exportTitle: "Export to Markdown",
+          expProject: "Project",
+          expBranch: "Branch",
+          expDates: "Dates",
+          expSession: "Session",
+          expResume: "Resume",
+          expIncluded: "Included",
+          expCount: (n, m) => `${n} of ${m} records`,
+          expLost: (bad, dups, api) =>
+            `Left out when reading: ${[bad && `broken lines ${bad}`, dups && `duplicates ${dups}`, api && `API log requests ${api}`].filter(Boolean).join(" · ")}`,
+          expWillExport: (n, m, tokens, size) => `Will export: ${n} of ${m} records · ≈${tokens} tokens · ${size}`,
+          expSecrets: (n) => `⚠ ${n} ${n === 1 ? "spot looks" : "spots look"} like a key or password`,
+          expShow: "show",
+          expHide: "hide",
+          expLine: (n) => `line ${n}`,
+          expRedact: "Replace them with [redacted]",
+          expRedacted: "[redacted]",
+          expDownload: "Download .md",
+          expCopy: "Copy",
+          expBusy: "Building…",
+          expYou: "You",
+          expKB: "KB",
+          expMB: "MB",
           filter: {
             thinking: "Thinking",
             tools: "Tools",
@@ -790,6 +922,30 @@
           badLines: (n) => `пропущено битых строк: ${n}`,
           copyResume: "Скопировать команду, которая продолжит эту сессию",
           tokens: (i, o) => `токенов ↑${i} ↓${o}`,
+          exportBtn: "⬇ Экспорт",
+          exportTitle: "Экспорт в Markdown",
+          expProject: "Проект",
+          expBranch: "Ветка",
+          expDates: "Даты",
+          expSession: "Сессия",
+          expResume: "Продолжить",
+          expIncluded: "Включено",
+          expCount: (n, m) => `${n} из ${m} записей`,
+          expLost: (bad, dups, api) =>
+            `Не вошло при чтении: ${[bad && `битых строк ${bad}`, dups && `повторов ${dups}`, api && `запросов журнала API ${api}`].filter(Boolean).join(" · ")}`,
+          expWillExport: (n, m, tokens, size) => `Будет выгружено: ${n} из ${m} записей · ≈${tokens} ток. · ${size}`,
+          expSecrets: (n) => `⚠ мест, похожих на ключ или пароль: ${n}`,
+          expShow: "показать",
+          expHide: "скрыть",
+          expLine: (n) => `строка ${n}`,
+          expRedact: "Заменить на [скрыто]",
+          expRedacted: "[скрыто]",
+          expDownload: "Скачать .md",
+          expCopy: "Скопировать",
+          expBusy: "Собираю…",
+          expYou: "Ты",
+          expKB: "КБ",
+          expMB: "МБ",
           filter: {
             thinking: "Размышления",
             tools: "Инструменты",
@@ -844,6 +1000,30 @@
           badLines: (n) => `líneas dañadas omitidas: ${n}`,
           copyResume: "Copiar el comando que reanuda esta sesión",
           tokens: (i, o) => `tokens ↑${i} ↓${o}`,
+          exportBtn: "⬇ Exportar",
+          exportTitle: "Exportar a Markdown",
+          expProject: "Proyecto",
+          expBranch: "Rama",
+          expDates: "Fechas",
+          expSession: "Sesión",
+          expResume: "Reanudar",
+          expIncluded: "Incluido",
+          expCount: (n, m) => `${n} de ${m} registros`,
+          expLost: (bad, dups, api) =>
+            `Omitido al leer: ${[bad && `líneas dañadas ${bad}`, dups && `duplicados ${dups}`, api && `peticiones del registro de API ${api}`].filter(Boolean).join(" · ")}`,
+          expWillExport: (n, m, tokens, size) => `Se exportarán: ${n} de ${m} registros · ≈${tokens} tokens · ${size}`,
+          expSecrets: (n) => `⚠ ${n} ${n === 1 ? "fragmento parece" : "fragmentos parecen"} una clave o contraseña`,
+          expShow: "mostrar",
+          expHide: "ocultar",
+          expLine: (n) => `línea ${n}`,
+          expRedact: "Sustituirlos por [oculto]",
+          expRedacted: "[oculto]",
+          expDownload: "Descargar .md",
+          expCopy: "Copiar",
+          expBusy: "Generando…",
+          expYou: "Tú",
+          expKB: "KB",
+          expMB: "MB",
           filter: {
             thinking: "Pensamiento",
             tools: "Herramientas",
@@ -899,6 +1079,30 @@
           badLines: (n) => `lignes illisibles ignorées : ${n}`,
           copyResume: "Copier la commande qui reprend cette session",
           tokens: (i, o) => `jetons ↑${i} ↓${o}`,
+          exportBtn: "⬇ Exporter",
+          exportTitle: "Exporter en Markdown",
+          expProject: "Projet",
+          expBranch: "Branche",
+          expDates: "Dates",
+          expSession: "Session",
+          expResume: "Reprendre",
+          expIncluded: "Inclus",
+          expCount: (n, m) => `${n} sur ${m} enregistrements`,
+          expLost: (bad, dups, api) =>
+            `Écarté à la lecture : ${[bad && `lignes illisibles ${bad}`, dups && `doublons ${dups}`, api && `requêtes du journal API ${api}`].filter(Boolean).join(" · ")}`,
+          expWillExport: (n, m, tokens, size) => `À exporter : ${n} sur ${m} enregistrements · ≈${tokens} jetons · ${size}`,
+          expSecrets: (n) => `⚠ ${n} ${n === 1 ? "passage ressemble" : "passages ressemblent"} à une clé ou un mot de passe`,
+          expShow: "afficher",
+          expHide: "masquer",
+          expLine: (n) => `ligne ${n}`,
+          expRedact: "Les remplacer par [masqué]",
+          expRedacted: "[masqué]",
+          expDownload: "Télécharger .md",
+          expCopy: "Copier",
+          expBusy: "Génération…",
+          expYou: "Toi",
+          expKB: "Ko",
+          expMB: "Mo",
           filter: {
             thinking: "Réflexion",
             tools: "Outils",
@@ -953,6 +1157,30 @@
           badLines: (n) => `已跳过损坏的行：${n}`,
           copyResume: "复制继续此会话的命令",
           tokens: (i, o) => `Token ↑${i} ↓${o}`,
+          exportBtn: "⬇ 导出",
+          exportTitle: "导出为 Markdown",
+          expProject: "项目",
+          expBranch: "分支",
+          expDates: "日期",
+          expSession: "会话",
+          expResume: "继续",
+          expIncluded: "包含",
+          expCount: (n, m) => `${n} / ${m} 条记录`,
+          expLost: (bad, dups, api) =>
+            `读取时未纳入：${[bad && `损坏的行 ${bad}`, dups && `重复 ${dups}`, api && `API 日志请求 ${api}`].filter(Boolean).join(" · ")}`,
+          expWillExport: (n, m, tokens, size) => `将导出：${n} / ${m} 条记录 · ≈${tokens} Token · ${size}`,
+          expSecrets: (n) => `⚠ ${n} 处内容疑似密钥或密码`,
+          expShow: "显示",
+          expHide: "隐藏",
+          expLine: (n) => `第 ${n} 行`,
+          expRedact: "替换为 [已隐藏]",
+          expRedacted: "[已隐藏]",
+          expDownload: "下载 .md",
+          expCopy: "复制",
+          expBusy: "正在生成…",
+          expYou: "你",
+          expKB: "KB",
+          expMB: "MB",
           filter: {
             thinking: "思考",
             tools: "工具",
@@ -1007,6 +1235,30 @@
           badLines: (n) => `أسطر تالفة تم تخطيها: ${n}`,
           copyResume: "انسخ الأمر الذي يستأنف هذه الجلسة",
           tokens: (i, o) => `رموز ↑${i} ↓${o}`,
+          exportBtn: "⬇ تصدير",
+          exportTitle: "تصدير إلى Markdown",
+          expProject: "المشروع",
+          expBranch: "الفرع",
+          expDates: "التواريخ",
+          expSession: "الجلسة",
+          expResume: "الاستئناف",
+          expIncluded: "المُضمَّن",
+          expCount: (n, m) => `${n} من ${m} سجلًا`,
+          expLost: (bad, dups, api) =>
+            `لم يُدرَج عند القراءة: ${[bad && `أسطر تالفة ${bad}`, dups && `تكرارات ${dups}`, api && `طلبات سجل API ${api}`].filter(Boolean).join(" · ")}`,
+          expWillExport: (n, m, tokens, size) => `سيُصدَّر: ${n} من ${m} سجلًا · ‎≈${tokens}‎ رمزًا · ${size}`,
+          expSecrets: (n) => `⚠ مواضع تشبه مفتاحًا أو كلمة مرور: ${n}`,
+          expShow: "إظهار",
+          expHide: "إخفاء",
+          expLine: (n) => `السطر ${n}`,
+          expRedact: "استبدالها بـ [مخفي]",
+          expRedacted: "[مخفي]",
+          expDownload: "تنزيل ‎.md‎",
+          expCopy: "نسخ",
+          expBusy: "جارٍ التجهيز…",
+          expYou: "أنت",
+          expKB: "كيلوبايت",
+          expMB: "ميغابايت",
           filter: {
             thinking: "التفكير",
             tools: "الأدوات",
@@ -1017,6 +1269,7 @@
           },
         },
       };
+      // ===== end i18n =====
       const DATE_LOCALES = {
         en: "en-US",
         ru: "ru-RU",
@@ -1070,6 +1323,7 @@
       const chatEl = document.getElementById("chat");
       const statsEl = document.getElementById("stats");
       const resumeBtn = document.getElementById("resume");
+      const exportBtn = document.getElementById("export");
       const searchEl = document.getElementById("search");
       const searchMineEl = document.getElementById("search-mine");
       const searchCountEl = document.getElementById("search-count");
@@ -1199,10 +1453,12 @@
         loadSeq++;
         noticeHtml = html;
         if (panel.open) panel.close();
+        if (xp.open) xp.close();
         state = { rows: [], idx: 0, fname: "", tri: null, index: null };
         statsEl.textContent = "";
         statsEl.title = "";
         resumeBtn.hidden = true;
+        exportBtn.hidden = true;
         searchCountEl.textContent = "";
         search = { terms: [], hits: [], cur: -1, gen: search.gen + 1, ready: Promise.resolve() };
         chatEl.innerHTML = `<div class="empty">${html()}</div>`;
@@ -3011,10 +3267,13 @@
 
       function render(rows, fname, tri) {
         if (panel.open) panel.close(); // a new file (e.g. dropped over the modal) replaces the old
+        // the same rows again is a language switch (rerender): the export dialog stays and relabels
+        if (xp.open && rows !== state.rows) xp.close();
         noticeHtml = null;
         renderGen++;
         chatEl.innerHTML = "";
         state = { rows, idx: 0, fname, tri, run: null };
+        exportBtn.hidden = !rows.length;
         statsEl.title = "";
         if (!rows.length) {
           statsEl.textContent = tri?.apiReq
@@ -3696,6 +3955,192 @@
         document.getElementById("search-mine-label").textContent = L().searchMine;
       }
 
+      // ===== export panel =====
+      // The dialog over the export functions. Its boxes start as the feed's and change only the
+      // file; every change rebuilds the counts, the size and the key warning from all records
+      // (not just the drawn chunks). Download and copy hand out the text of the last build.
+      const xp = document.getElementById("export-panel");
+      const xpBoxes = Object.fromEntries([...xp.querySelectorAll("[data-xk]")].map((el) => [el.dataset.xk, el]));
+      const xpTitle = document.getElementById("xp-title");
+      const xpClose = document.getElementById("xp-close");
+      const xpReaderLabel = document.getElementById("xp-reader-label");
+      const xpWill = document.getElementById("xp-will");
+      const xpBusy = document.getElementById("xp-busy");
+      const xpSecrets = document.getElementById("xp-secrets");
+      const xpSecretsText = document.getElementById("xp-secrets-text");
+      const xpShow = document.getElementById("xp-show");
+      const xpRedact = document.getElementById("xp-redact");
+      const xpRedactLabel = document.getElementById("xp-redact-label");
+      const xpList = document.getElementById("xp-list");
+      const xpName = document.getElementById("xp-name");
+      const xpDownload = document.getElementById("xp-download");
+      const xpCopy = document.getElementById("xp-copy");
+      // A build this long freezes the page visibly: the next one shows "building" first and lets it paint.
+      const XP_SLOW_MS = 150;
+      const XP_SLOW_ROWS = 2000; // before the first build of a file its time is unknown
+      const XP_LIST_MAX = 200;
+      let xpBuilding = false; // a build is scheduled or running
+      let xpAgain = false; // boxes changed meanwhile: one more build, with their state at its start
+      let xpGen = 0; // bumped on close: a build still scheduled drops out
+      let xpLast = { rows: null, ms: 0 }; // how long the last Markdown build of these rows took
+      let xpCache = null; // { key, md, hits, n, m, name } — the Markdown of one filter set and language
+      let xpOut = null; // what download and copy hand out
+      let xpCopyTimer = 0;
+
+      const xpFilters = () => Object.fromEntries([...EXPORT_KINDS, "reader"].map((k) => [k, xpBoxes[k].checked]));
+      function utf8Bytes(text) {
+        let n = 0;
+        for (let i = 0; i < text.length; i++) {
+          const c = text.charCodeAt(i);
+          if (c < 0x80) n += 1;
+          else if (c < 0x800) n += 2;
+          else if (c >= 0xd800 && c < 0xdc00 && i + 1 < text.length) {
+            n += 4;
+            i++;
+          } else n += 3;
+        }
+        return n;
+      }
+      const fmtSize = (b) =>
+        b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} ${L().expKB}` : `${(b / 1048576).toFixed(1)} ${L().expMB}`;
+
+      function openExport() {
+        if (!state.rows.length) return;
+        for (const [k, on] of Object.entries(filterState())) xpBoxes[k].checked = on;
+        xpRedact.checked = true;
+        xpList.hidden = true;
+        xpShow.setAttribute("aria-expanded", "false");
+        xpSecrets.hidden = true;
+        xpWill.textContent = "";
+        xpName.textContent = "";
+        renderExportLabels();
+        xp.showModal();
+        xpRebuild();
+      }
+
+      function xpReady(ready) {
+        xpDownload.disabled = xpCopy.disabled = !ready;
+        if (ready) xpBusy.hidden = true;
+      }
+
+      function xpRebuild() {
+        if (xpBuilding) return void (xpAgain = true);
+        xpBuilding = true;
+        xpAgain = false;
+        xpReady(false);
+        const gen = xpGen;
+        const slow = xpLast.rows === state.rows ? xpLast.ms > XP_SLOW_MS : state.rows.length > XP_SLOW_ROWS;
+        xpBusy.hidden = !slow;
+        const run = () => {
+          if (gen !== xpGen || !xp.open) return; // closed while waiting; its close event resets the flags
+          try {
+            xpBuild();
+          } finally {
+            xpBuilding = false;
+          }
+          if (xpAgain) xpRebuild();
+          else xpReady(true);
+        };
+        // the "building" line gets a frame to paint before the page is busy
+        if (slow) requestAnimationFrame(() => setTimeout(run));
+        else setTimeout(run);
+      }
+
+      function xpBuild() {
+        const t0 = performance.now();
+        const f = xpFilters();
+        const key = `${locale} ${JSON.stringify(f)}`;
+        if (xpCache?.key !== key || xpCache.rows !== state.rows) {
+          const meta = exportMeta(state.rows, state.tri, state.fname);
+          const md = exportMarkdown(state.rows, state.index, f, meta, L(), VERSION);
+          const { n, m } = exportCounts(state.rows, state.index, f);
+          xpCache = { key, rows: state.rows, md, n, m, hits: findSecrets(md), name: exportFileName(meta) };
+          xpLast = { rows: state.rows, ms: performance.now() - t0 };
+        }
+        xpOut = xpRedact.checked ? redactSecrets(xpCache.md, L().expRedacted) : xpCache.md;
+        xpShowBuild();
+      }
+
+      function xpShowBuild() {
+        if (!xpCache) return;
+        const { n, m, hits, name } = xpCache;
+        xpWill.textContent = L().expWillExport(n, m, fmtK(estimateTokens(xpOut)), fmtSize(utf8Bytes(xpOut)));
+        xpName.textContent = name;
+        xpSecrets.hidden = !hits.length;
+        xpSecretsText.textContent = L().expSecrets(hits.length);
+        if (!xpList.hidden) xpShowList();
+      }
+
+      // Where each hit is and its first characters — never the whole match.
+      function xpShowList() {
+        const hits = xpCache?.hits ?? [];
+        const items = hits.slice(0, XP_LIST_MAX).map((h) => {
+          const li = document.createElement("li");
+          const code = document.createElement("code");
+          code.dir = "ltr";
+          code.textContent = h.sample;
+          li.append(`${L().expLine(h.line)}: `, code);
+          return li;
+        });
+        if (hits.length > XP_LIST_MAX) {
+          const li = document.createElement("li");
+          li.textContent = `… +${hits.length - XP_LIST_MAX}`;
+          items.push(li);
+        }
+        xpList.replaceChildren(...items);
+      }
+
+      function renderExportLabels() {
+        exportBtn.textContent = L().exportBtn;
+        exportBtn.title = L().exportTitle;
+        xpTitle.textContent = L().exportTitle;
+        xpClose.textContent = L().close;
+        xpReaderLabel.textContent = L().readerMode;
+        xpBusy.textContent = L().expBusy;
+        xpShow.textContent = xpList.hidden ? L().expShow : L().expHide;
+        xpRedactLabel.textContent = L().expRedact;
+        xpDownload.textContent = L().expDownload;
+        clearTimeout(xpCopyTimer);
+        xpCopy.textContent = L().expCopy;
+      }
+
+      exportBtn.addEventListener("click", openExport);
+      for (const el of Object.values(xpBoxes)) el.addEventListener("change", xpRebuild);
+      xpRedact.addEventListener("change", xpRebuild);
+      xpShow.addEventListener("click", () => {
+        xpList.hidden = !xpList.hidden;
+        xpShow.setAttribute("aria-expanded", String(!xpList.hidden));
+        xpShow.textContent = xpList.hidden ? L().expShow : L().expHide;
+        if (xpList.hidden) xpList.replaceChildren();
+        else xpShowList();
+      });
+      xpDownload.addEventListener("click", () => {
+        if (xpOut == null || xpBuilding) return;
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([xpOut], { type: "text/markdown;charset=utf-8" }));
+        a.download = xpCache.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+      xpCopy.addEventListener("click", async () => {
+        if (xpOut == null || xpBuilding || !(await copyToClipboard(xpOut))) return;
+        xpCopy.textContent = "✓ " + L().copied;
+        clearTimeout(xpCopyTimer);
+        xpCopyTimer = setTimeout(() => (xpCopy.textContent = L().expCopy), 1200);
+      });
+      xpClose.addEventListener("click", () => xp.close());
+      // A click on the backdrop lands on the <dialog> itself (its content fills the box).
+      xp.addEventListener("click", (e) => {
+        if (e.target === xp) xp.close();
+      });
+      xp.addEventListener("close", () => {
+        xpGen++;
+        xpBuilding = xpAgain = false;
+        xpCache = xpOut = null; // a big session's text is not kept around
+        xpList.replaceChildren();
+        if (!exportBtn.hidden) exportBtn.focus();
+      });
+
       // ===== search in the open session =====
       // A hit is one block of the feed (rowSearchParts) that the filters show and that
       // holds every term. A record not drawn yet is drawn when the human goes to it.
@@ -3900,6 +4345,8 @@
         if (state.fname) rerender();
         else if (noticeHtml) chatEl.querySelector(".empty").innerHTML = noticeHtml();
         else renderEmptyState();
+        renderExportLabels();
+        if (xp.open) xpRebuild(); // the file's labels are in the interface language
       });
 
       themeBtn.addEventListener("click", () => {
@@ -3919,6 +4366,7 @@
       chatEl.classList.toggle("reader-mode", savedReader);
       renderFilterLabels();
       renderPanelLabels();
+      renderExportLabels();
       renderEmptyState();
     </script>
   </body>

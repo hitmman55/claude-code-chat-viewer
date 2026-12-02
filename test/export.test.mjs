@@ -410,3 +410,33 @@ test("a backslash inside or after the value does not leak it", () => {
     assert.equal(T.redactSecrets(text, "[R]"), "[R]", text);
   }
 });
+
+// ---- Dictionaries ----
+// Every language has the same keys as English, nested objects (filter) included, and the
+// same shape: a function in one language is a function in all of them.
+let i18n = null;
+const dicts = () => (i18n ??= new Function(section("i18n") + "\nreturn I18N;")());
+const shape = (o, at = "") =>
+  Object.entries(o).flatMap(([k, v]) =>
+    v && typeof v === "object" ? shape(v, `${at}${k}.`) : [`${at}${k}:${typeof v === "function" ? "function" : typeof v}`],
+  ).sort();
+
+test("every I18N dictionary has the same keys", () => {
+  const I18N = dicts();
+  const en = shape(I18N.en);
+  assert.deepEqual(Object.keys(I18N).sort(), ["ar", "en", "es", "fr", "ru", "zh"]);
+  for (const [lang, dict] of Object.entries(I18N)) assert.deepEqual(shape(dict), en, lang);
+  const exp = ["exportBtn", "exportTitle", "expProject", "expBranch", "expDates", "expSession", "expResume", "expIncluded", "expCount", "expLost", "expWillExport", "expSecrets", "expShow", "expRedact", "expRedacted", "expDownload", "expCopy", "expBusy", "expYou"];
+  for (const k of exp) assert.ok(k in I18N.en, `en lacks ${k}`);
+});
+
+test("export labels read in every language", () => {
+  for (const [lang, t] of Object.entries(dicts())) {
+    const md = T.exportMarkdown(demoRows, T.buildIndex(demoRows), ALL, T.exportMeta(demoRows, { bad: 1, dups: 2, apiReq: 3 }, "demo.jsonl"), t, "9.9.9");
+    assert.ok(!/undefined|NaN|\[object|=>/.test(md.split("\n---\n")[0]), `${lang} header`);
+    for (const s of [t.expCount(3, 7), t.expLost(1, 2, 3), t.expWillExport(3, 7, "12k", "4 KB"), t.expSecrets(2)])
+      assert.ok(!/undefined|NaN|\[object/.test(s), `${lang}: ${s}`);
+    assert.ok(t.expCount(3, 7).includes("3") && t.expCount(3, 7).includes("7"), lang);
+    assert.ok(["12k", "4 KB"].every((x) => t.expWillExport(3, 7, "12k", "4 KB").includes(x)), lang);
+  }
+});
