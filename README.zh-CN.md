@@ -1,11 +1,4 @@
 <p align="center">
-  <a href="https://hitmman55.github.io/claude-code-chat-viewer/">
-    <img src="https://img.shields.io/badge/▶-在线试用-2ea043?style=for-the-badge" alt="在线试用" />
-  </a>
-</p>
-<p align="center"><i>点击即用 — 无需安装、构建或注册。</i></p>
-
-<p align="center">
   <a href="README.md">English</a> ·
   <a href="README.ru.md">Русский</a> ·
   <a href="README.es.md">Español</a> ·
@@ -16,7 +9,20 @@
 
 # Claude Code Chat Viewer
 
-在浏览器中阅读你的 Claude Code 对话历史。Claude Code 把每次会话保存为 `~/.claude/projects/` 下的一个 JSONL 文件；在这里打开它，它就会变成可读的消息流——你的消息、Claude 的回复、思考过程（thinking）、工具调用及其结果、子代理报告——并带有搜索、过滤器和阅读模式。只有一个 HTML 文件，无需服务器，无需安装，离线可用；任何数据都不会离开你的电脑。支持 Claude Code 2.1.333 及更早版本的会话记录格式。
+**一个 HTML 文件就是一个 Claude Code 会话记录查看器。** 打开 `~/.claude/projects/` 中的一个会话，把它读成干净、可搜索的消息流：你的消息、Claude 的回复、思考过程、带 diff 的工具调用、子代理报告。可以导出为 Markdown——用于存档或交给另一个 AI——密钥和密码会被替换。无需安装，没有服务器，离线可用，也能从 `file://` 打开；会话记录永远不会离开你的电脑。
+
+<p align="center">
+  <a href="https://hitmman55.github.io/claude-code-chat-viewer/">
+    <img src="https://img.shields.io/badge/▶-在线试用-2ea043?style=for-the-badge" alt="在线试用" />
+  </a>
+  <a href="https://github.com/hitmman55/claude-code-chat-viewer/releases/latest">
+    <img src="https://img.shields.io/badge/%E2%AC%87-%E4%B8%8B%E8%BD%BD%20HTML-1f6feb?style=for-the-badge" alt="下载单个 HTML 文件" />
+  </a>
+</p>
+
+<p align="center">
+  <img src="demo.gif" alt="打开示例、搜索、阅读模式、diff 和导出窗口" width="900" />
+</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-Unlicense-blue" alt="许可证：Unlicense" />
@@ -25,9 +31,7 @@
   <img src="https://img.shields.io/badge/i18n-6%20languages-informational" alt="6 种界面语言" />
 </p>
 
-<p align="center">
-  <img src="screenshot.png" alt="截图" width="900" />
-</p>
+支持 Claude Code 2.1.333 及更早版本的会话记录格式 · [与其他工具的比较](#同类工具)
 
 ## 为什么
 
@@ -41,6 +45,23 @@ Claude Code 把每次会话写入 `~/.claude/projects/<project>/<session-uuid>.j
 - **深入解读格式。** 子代理报告、压缩、排队中的消息、被拒绝的工具调用、图片，以及 Claude Code 每个版本新增的记录——都按其实际含义标注；尚不认识的记录类型会留在消息流中（归入 ui-state 过滤器），并在统计行中加以标记，绝不丢弃。
 - **如实区分谁说了什么。** 命令包装、hook 输出和机器通知不会被计为或显示为你的消息。
 - **不只是拉丁字母。** 六种界面语言，阿拉伯语使用 RTL；消息流按原样显示任何语言。
+
+## 同类工具
+
+还有一些不错的工具读取同样的文件。以下依据它们的 README（2026 年 12 月）：
+
+|  | 安装 | 运行方式 | 全部会话及跨会话搜索 | 实时更新 | 导出 | 导出时隐藏密钥 | 界面语言 |
+|---|---|---|---|---|---|---|---|
+| **本查看器** | 无需安装 | 浏览器中的页面，也可从 `file://` 打开 | 否：一次一个会话 | 否 | Markdown | 是 | 6 种，阿拉伯语从右到左 |
+| [claude-code-log](https://github.com/daaain/claude-code-log) | `uvx`（Python） | 命令行 → HTML 文件；本地服务器用于搜索 | 是 | 是 | HTML、Markdown、JSON | 未说明 | 未说明 |
+| [claude-history](https://github.com/raine/claude-history) | 安装脚本、Homebrew、cargo | 终端界面 | 是，模糊搜索和语义搜索 | 每隔几分钟重新扫描 | 文件、剪贴板 | 未说明 | 未说明 |
+| [Omnilogue](https://github.com/jhlee0409/omnilogue) | 桌面应用 | 应用；可选本地服务器 | 是，也支持其他编程助手 | 是 | HTML、JSON | 未说明 | 5 种 |
+| [claude-code-transcripts](https://github.com/simonw/claude-code-transcripts) | `uvx`（Python） | 命令行 → HTML 页面、Gist | 会话列表、全部存档 | 未说明 | HTML、Gist | 未说明 | 未说明 |
+| `claude --resume`、`/export` | 内置 | Claude Code 内部 | 跨项目选择会话 | — | 纯文本 | 未说明 | — |
+
+**它们更强的地方：**一次浏览和搜索所有会话（claude-code-log、claude-history、Omnilogue）、实时更新、支持 Claude Code 以外的助手（Omnilogue、claude-history）；而 `--resume` 能继续会话，而不只是显示它。
+
+**适合用本工具的场合：**在不能或不想安装任何东西的机器上；一个文件或一个链接，在任何电脑上都能打开；仔细阅读一个会话——每条记录都按其实际含义标注，未知类型的记录不会丢失；以及把会话以 Markdown 交给另一个 AI，密钥已替换。
 
 ## 显示的内容
 
@@ -58,6 +79,10 @@ Claude Code 把每次会话写入 `~/.claude/projects/<project>/<session-uuid>.j
 - **system / attachment / ui-state** — 服务记录（默认隐藏）；CLI 每轮都会重写的值（会话标题、权限模式）只在发生变化时显示
 
 每个块都是独立的一行，左侧有彩色条。没有聊天气泡：这是一份日志，不是聊天界面。
+
+<p align="center">
+  <img src="screenshot.png" alt="截图" width="900" />
+</p>
 
 ## 如何打开
 

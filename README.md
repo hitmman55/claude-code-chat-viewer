@@ -1,11 +1,4 @@
 <p align="center">
-  <a href="https://hitmman55.github.io/claude-code-chat-viewer/">
-    <img src="https://img.shields.io/badge/▶-LIVE%20DEMO-2ea043?style=for-the-badge" alt="Live demo" />
-  </a>
-</p>
-<p align="center"><i>Just click — no install, no build, no signup.</i></p>
-
-<p align="center">
   <b>English</b> ·
   <a href="README.ru.md">Русский</a> ·
   <a href="README.es.md">Español</a> ·
@@ -16,7 +9,20 @@
 
 # Claude Code Chat Viewer
 
-Read your Claude Code conversation history in a browser. Claude Code saves every session as a JSONL file under `~/.claude/projects/`; open one here and it becomes a readable feed — your messages, Claude's replies, thinking, tool calls and results, subagent reports — with search, filters and a reader mode. One HTML file, no server, no install, works offline; nothing leaves your machine. Reads the transcript format up to Claude Code 2.1.333.
+**A Claude Code transcript viewer in one HTML file.** Open a session from `~/.claude/projects/` and read it as a clean, searchable feed: your messages, Claude's replies, thinking, tool calls with their diffs, subagent reports. Export it to Markdown — for your archive or for another AI — with keys and passwords replaced. Nothing to install, no server, works offline and from `file://`; your transcripts never leave your machine.
+
+<p align="center">
+  <a href="https://hitmman55.github.io/claude-code-chat-viewer/">
+    <img src="https://img.shields.io/badge/▶-LIVE%20DEMO-2ea043?style=for-the-badge" alt="Live demo" />
+  </a>
+  <a href="https://github.com/hitmman55/claude-code-chat-viewer/releases/latest">
+    <img src="https://img.shields.io/badge/%E2%AC%87-DOWNLOAD%20HTML-1f6feb?style=for-the-badge" alt="Download the single HTML file" />
+  </a>
+</p>
+
+<p align="center">
+  <img src="demo.gif" alt="Opening the example, searching, reader mode, a diff and the export dialog" width="900" />
+</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-Unlicense-blue" alt="License: Unlicense" />
@@ -25,9 +31,7 @@ Read your Claude Code conversation history in a browser. Claude Code saves every
   <img src="https://img.shields.io/badge/i18n-6%20languages-informational" alt="6 UI languages" />
 </p>
 
-<p align="center">
-  <img src="screenshot.png" alt="Screenshot" width="900" />
-</p>
+Reads the transcript format up to Claude Code 2.1.333 · [How it compares with other tools](#alternatives)
 
 ## Why
 
@@ -41,6 +45,23 @@ This viewer turns such a `.jsonl` into a readable feed with color-coded roles, c
 - **Reads the format in depth.** Subagent reports, compactions, queued messages, declined tool calls, images and the records Claude Code adds with each version — each is labelled for what it is, and a record type it doesn't know yet stays in the feed (under the UI state filter) and is flagged in the stats line, never dropped.
 - **Honest about who said what.** Command wrappers, hook output and machine notifications are not counted or shown as your messages.
 - **Not only Latin script.** Six UI languages, RTL for Arabic; the feed shows any language as written.
+
+## Alternatives
+
+Several good tools read the same files. From their READMEs, as of December 2026:
+
+|  | Install | How it runs | All sessions, search across them | Live updates | Export | Hides secrets on export | UI languages |
+|---|---|---|---|---|---|---|---|
+| **This viewer** | none | a page in the browser, also from `file://` | no: one session at a time | no | Markdown | yes | 6, Arabic right-to-left |
+| [claude-code-log](https://github.com/daaain/claude-code-log) | `uvx` (Python) | command line → HTML files; local server for search | yes | yes | HTML, Markdown, JSON | not stated | not stated |
+| [claude-history](https://github.com/raine/claude-history) | install script, Homebrew, cargo | terminal UI | yes, fuzzy and semantic | rescans every few minutes | file, clipboard | not stated | not stated |
+| [Omnilogue](https://github.com/jhlee0409/omnilogue) | desktop app | app; optional local server | yes, also for other coding assistants | yes | HTML, JSON | not stated | 5 |
+| [claude-code-transcripts](https://github.com/simonw/claude-code-transcripts) | `uvx` (Python) | command line → HTML pages, Gist | list of sessions, archive of all | not stated | HTML, Gist | not stated | not stated |
+| `claude --resume`, `/export` | built in | inside Claude Code | session picker across projects | — | plain text | not stated | — |
+
+**Where they are stronger:** browsing and searching every session at once (claude-code-log, claude-history, Omnilogue), live updates, assistants other than Claude Code (Omnilogue, claude-history); and `--resume` continues a session instead of just reading it.
+
+**Where this one fits:** a machine where you can't or won't install anything; one file or a link that opens on any computer; reading one session closely — every record labelled for what it is, unknown record types kept; and handing a session to another AI as Markdown with keys replaced.
 
 ## What it shows
 
@@ -58,6 +79,10 @@ This viewer turns such a `.jsonl` into a readable feed with color-coded roles, c
 - **system / attachment / ui-state** — service records (hidden by default); a value the CLI rewrites every turn (session title, permission mode) is shown only when it changes
 
 Each block is a separate row with a colored left bar. No messenger bubbles: this is a log, not a chat.
+
+<p align="center">
+  <img src="screenshot.png" alt="Screenshot" width="900" />
+</p>
 
 ## How to open
 

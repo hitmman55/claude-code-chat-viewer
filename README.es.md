@@ -1,11 +1,4 @@
 <p align="center">
-  <a href="https://hitmman55.github.io/claude-code-chat-viewer/">
-    <img src="https://img.shields.io/badge/▶-PRUÉBALO%20ONLINE-2ea043?style=for-the-badge" alt="Pruébalo online" />
-  </a>
-</p>
-<p align="center"><i>Solo haz clic — sin instalación, sin compilación, sin registro.</i></p>
-
-<p align="center">
   <a href="README.md">English</a> ·
   <a href="README.ru.md">Русский</a> ·
   <b>Español</b> ·
@@ -16,7 +9,20 @@
 
 # Claude Code Chat Viewer
 
-Lee el historial de tus conversaciones con Claude Code en el navegador. Claude Code guarda cada sesión como un archivo JSONL en `~/.claude/projects/`; ábrelo aquí y se convierte en una lista legible —tus mensajes, las respuestas de Claude, el razonamiento (thinking), las llamadas a herramientas y sus resultados, los informes de los subagentes— con búsqueda, filtros y un modo lectura. Un solo archivo HTML, sin servidor, sin instalación, funciona sin conexión; nada sale de tu equipo. Compatible con el formato de transcripción hasta Claude Code 2.1.333.
+**Un visor de transcripciones de Claude Code en un solo archivo HTML.** Abre una sesión de `~/.claude/projects/` y léela como una lista limpia y con búsqueda: tus mensajes, las respuestas de Claude, el razonamiento, las llamadas a herramientas con sus diffs, los informes de los subagentes. Expórtala a Markdown —para tu archivo o para otra IA— con las claves y contraseñas sustituidas. Nada que instalar, sin servidor, funciona sin conexión y desde `file://`; tus transcripciones nunca salen de tu equipo.
+
+<p align="center">
+  <a href="https://hitmman55.github.io/claude-code-chat-viewer/">
+    <img src="https://img.shields.io/badge/▶-PRUÉBALO%20ONLINE-2ea043?style=for-the-badge" alt="Pruébalo online" />
+  </a>
+  <a href="https://github.com/hitmman55/claude-code-chat-viewer/releases/latest">
+    <img src="https://img.shields.io/badge/%E2%AC%87-DESCARGAR%20HTML-1f6feb?style=for-the-badge" alt="Descargar el archivo HTML único" />
+  </a>
+</p>
+
+<p align="center">
+  <img src="demo.gif" alt="Abrir el ejemplo, buscar, modo lectura, un diff y la ventana de exportación" width="900" />
+</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-Unlicense-blue" alt="Licencia: Unlicense" />
@@ -25,9 +31,7 @@ Lee el historial de tus conversaciones con Claude Code en el navegador. Claude C
   <img src="https://img.shields.io/badge/i18n-6%20languages-informational" alt="6 idiomas de interfaz" />
 </p>
 
-<p align="center">
-  <img src="screenshot.png" alt="Captura de pantalla" width="900" />
-</p>
+Compatible con el formato de transcripción hasta Claude Code 2.1.333 · [Comparación con otras herramientas](#alternativas)
 
 ## Por qué
 
@@ -41,6 +45,23 @@ Este visor convierte ese `.jsonl` en un feed legible con colores por rol, bloque
 - **Lee el formato a fondo.** Informes de subagentes, compactaciones, mensajes en cola, llamadas a herramientas rechazadas, imágenes y los registros que Claude Code añade en cada versión: cada uno se etiqueta según lo que es, y un tipo de registro que aún no conoce permanece en la lista (bajo el filtro ui-state) y se señala en la línea de estadísticas, nunca se descarta.
 - **Honesto sobre quién dijo qué.** Las etiquetas que envuelven los comandos, la salida de los hooks y las notificaciones automáticas no se cuentan ni se muestran como mensajes tuyos.
 - **No solo alfabeto latino.** Seis idiomas de interfaz, RTL para el árabe; la lista muestra cualquier idioma tal como está escrito.
+
+## Alternativas
+
+Otras buenas herramientas leen los mismos archivos. Según sus README, a diciembre de 2026:
+
+|  | Instalación | Cómo funciona | Todas las sesiones y búsqueda entre ellas | Actualización en vivo | Exportación | Oculta secretos al exportar | Idiomas de la interfaz |
+|---|---|---|---|---|---|---|---|
+| **Este visor** | ninguna | una página en el navegador, también desde `file://` | no: una sesión a la vez | no | Markdown | sí | 6, árabe de derecha a izquierda |
+| [claude-code-log](https://github.com/daaain/claude-code-log) | `uvx` (Python) | línea de comandos → archivos HTML; servidor local para buscar | sí | sí | HTML, Markdown, JSON | no indicado | no indicado |
+| [claude-history](https://github.com/raine/claude-history) | script de instalación, Homebrew, cargo | interfaz de terminal | sí, difusa y semántica | vuelve a leer cada pocos minutos | archivo, portapapeles | no indicado | no indicado |
+| [Omnilogue](https://github.com/jhlee0409/omnilogue) | aplicación de escritorio | aplicación; servidor local opcional | sí, también para otros asistentes | sí | HTML, JSON | no indicado | 5 |
+| [claude-code-transcripts](https://github.com/simonw/claude-code-transcripts) | `uvx` (Python) | línea de comandos → páginas HTML, Gist | lista de sesiones, archivo de todas | no indicado | HTML, Gist | no indicado | no indicado |
+| `claude --resume`, `/export` | integrado | dentro de Claude Code | selector de sesiones de todos los proyectos | — | texto plano | no indicado | — |
+
+**Dónde son más fuertes:** ver y buscar en todas las sesiones a la vez (claude-code-log, claude-history, Omnilogue), la actualización en vivo, otros asistentes además de Claude Code (Omnilogue, claude-history); y `--resume` continúa la sesión en lugar de solo mostrarla.
+
+**Cuándo encaja este:** un equipo donde no puedes o no quieres instalar nada; un solo archivo o un enlace que se abre en cualquier ordenador; leer una sesión con detalle —cada registro etiquetado por lo que es, los tipos desconocidos se conservan—; y pasar una sesión a otra IA en Markdown con las claves sustituidas.
 
 ## Qué muestra
 
@@ -58,6 +79,10 @@ Este visor convierte ese `.jsonl` en un feed legible con colores por rol, bloque
 - **system / attachment / ui-state** — registros de servicio (ocultos por defecto); los valores que la CLI reescribe en cada turno (título de la sesión, modo de permisos) solo se muestran cuando cambian
 
 Cada bloque es una fila independiente con una barra coloreada a la izquierda. Sin burbujas de mensajería: esto es un log, no un chat.
+
+<p align="center">
+  <img src="screenshot.png" alt="Captura de pantalla" width="900" />
+</p>
 
 ## Cómo abrirlo
 

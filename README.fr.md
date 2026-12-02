@@ -1,11 +1,4 @@
 <p align="center">
-  <a href="https://hitmman55.github.io/claude-code-chat-viewer/">
-    <img src="https://img.shields.io/badge/▶-DÉMO%20EN%20LIGNE-2ea043?style=for-the-badge" alt="Démo en ligne" />
-  </a>
-</p>
-<p align="center"><i>Un simple clic — aucune installation, aucun build, aucune inscription.</i></p>
-
-<p align="center">
   <a href="README.md">English</a> ·
   <a href="README.ru.md">Русский</a> ·
   <a href="README.es.md">Español</a> ·
@@ -16,7 +9,20 @@
 
 # Claude Code Chat Viewer
 
-Lisez l'historique de vos conversations Claude Code dans un navigateur. Claude Code enregistre chaque session dans un fichier JSONL sous `~/.claude/projects/` ; ouvrez-en un ici et il devient un fil lisible — vos messages, les réponses de Claude, la réflexion (thinking), les appels d'outils et leurs résultats, les rapports des sous-agents — avec une recherche, des filtres et un mode lecture. Un seul fichier HTML, sans serveur, sans installation, qui fonctionne hors ligne ; rien ne quitte votre machine. Prend en charge le format des transcriptions jusqu'à Claude Code 2.1.333.
+**Un visualiseur de transcriptions Claude Code en un seul fichier HTML.** Ouvrez une session de `~/.claude/projects/` et lisez-la comme un fil propre, avec recherche : vos messages, les réponses de Claude, la réflexion, les appels d'outils avec leurs diffs, les rapports des sous-agents. Exportez-la en Markdown — pour vos archives ou pour une autre IA — avec les clés et mots de passe remplacés. Rien à installer, pas de serveur, fonctionne hors ligne et depuis `file://` ; vos transcriptions ne quittent jamais votre machine.
+
+<p align="center">
+  <a href="https://hitmman55.github.io/claude-code-chat-viewer/">
+    <img src="https://img.shields.io/badge/▶-DÉMO%20EN%20LIGNE-2ea043?style=for-the-badge" alt="Démo en ligne" />
+  </a>
+  <a href="https://github.com/hitmman55/claude-code-chat-viewer/releases/latest">
+    <img src="https://img.shields.io/badge/%E2%AC%87-T%C3%89L%C3%89CHARGER%20HTML-1f6feb?style=for-the-badge" alt="Télécharger le fichier HTML unique" />
+  </a>
+</p>
+
+<p align="center">
+  <img src="demo.gif" alt="Ouvrir l'exemple, chercher, mode lecture, un diff et la fenêtre d'export" width="900" />
+</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-Unlicense-blue" alt="Licence : Unlicense" />
@@ -25,9 +31,7 @@ Lisez l'historique de vos conversations Claude Code dans un navigateur. Claude C
   <img src="https://img.shields.io/badge/i18n-6%20languages-informational" alt="6 langues d'interface" />
 </p>
 
-<p align="center">
-  <img src="screenshot.png" alt="Capture d'écran" width="900" />
-</p>
+Prend en charge le format des transcriptions jusqu'à Claude Code 2.1.333 · [Comparaison avec d'autres outils](#alternatives)
 
 ## Pourquoi
 
@@ -41,6 +45,23 @@ Cette visionneuse transforme un tel `.jsonl` en un flux lisible avec des rôles 
 - **Lit le format en profondeur.** Rapports de sous-agents, compactions, messages en file d'attente, appels d'outils refusés, images et enregistrements que Claude Code ajoute à chaque version — chacun est étiqueté pour ce qu'il est, et un type d'enregistrement encore inconnu reste dans le fil (sous le filtre ui-state) et est signalé dans la ligne de statistiques, jamais écarté.
 - **Honnête sur qui a dit quoi.** Les balises qui encadrent les commandes, la sortie des hooks et les notifications automatiques ne sont ni comptées ni affichées comme vos messages.
 - **Pas seulement l'alphabet latin.** Six langues d'interface, RTL pour l'arabe ; le fil affiche toute langue telle qu'elle est écrite.
+
+## Alternatives
+
+D'autres bons outils lisent les mêmes fichiers. D'après leurs README, en décembre 2026 :
+
+|  | Installation | Fonctionnement | Toutes les sessions, recherche dans toutes | Mise à jour en direct | Export | Masque les secrets à l'export | Langues de l'interface |
+|---|---|---|---|---|---|---|---|
+| **Ce visualiseur** | aucune | une page dans le navigateur, aussi depuis `file://` | non : une session à la fois | non | Markdown | oui | 6, arabe de droite à gauche |
+| [claude-code-log](https://github.com/daaain/claude-code-log) | `uvx` (Python) | ligne de commande → fichiers HTML ; serveur local pour la recherche | oui | oui | HTML, Markdown, JSON | non indiqué | non indiqué |
+| [claude-history](https://github.com/raine/claude-history) | script d'installation, Homebrew, cargo | interface en terminal | oui, floue et sémantique | relit toutes les quelques minutes | fichier, presse-papiers | non indiqué | non indiqué |
+| [Omnilogue](https://github.com/jhlee0409/omnilogue) | application de bureau | application ; serveur local en option | oui, aussi pour d'autres assistants | oui | HTML, JSON | non indiqué | 5 |
+| [claude-code-transcripts](https://github.com/simonw/claude-code-transcripts) | `uvx` (Python) | ligne de commande → pages HTML, Gist | liste des sessions, archive de toutes | non indiqué | HTML, Gist | non indiqué | non indiqué |
+| `claude --resume`, `/export` | intégré | dans Claude Code | choix de session dans tous les projets | — | texte brut | non indiqué | — |
+
+**Là où ils sont plus forts :** parcourir et chercher dans toutes les sessions à la fois (claude-code-log, claude-history, Omnilogue), la mise à jour en direct, d'autres assistants que Claude Code (Omnilogue, claude-history) ; et `--resume` reprend la session au lieu de seulement l'afficher.
+
+**Quand choisir celui-ci :** une machine où l'on ne peut ou ne veut rien installer ; un seul fichier ou un lien qui s'ouvre sur n'importe quel ordinateur ; lire une session de près — chaque enregistrement étiqueté pour ce qu'il est, les types inconnus conservés ; et confier une session à une autre IA en Markdown, clés remplacées.
 
 ## Ce qui est affiché
 
@@ -58,6 +79,10 @@ Cette visionneuse transforme un tel `.jsonl` en un flux lisible avec des rôles 
 - **system / attachment / ui-state** — enregistrements de service (cachés par défaut) ; une valeur que la CLI réécrit à chaque tour (titre de la session, mode de permissions) n'est affichée que lorsqu'elle change
 
 Chaque bloc est une ligne distincte avec une barre colorée à gauche. Pas de bulles de messagerie : c'est un log, pas un chat.
+
+<p align="center">
+  <img src="screenshot.png" alt="Capture d'écran" width="900" />
+</p>
 
 ## Comment ouvrir
 
