@@ -853,3 +853,41 @@ test("R4: escaped backticks and spans across lines do not shelter a frame tag", 
   assert.equal(T.defuseProse("a `b\n\nx `</details>` y"), "a `b\n\nx `</details>` y", "a blank line ends the paragraph");
   assert.equal(T.defuseProse("\\\\`</details>`"), "\\\\`</details>`", "two backslashes escape each other");
 });
+
+// ---- Mini round ----
+test("N1: a backslash inside a code span escapes nothing — the line is escaped conservatively", () => {
+  assert.equal(T.defuseProse("`a\\`</details>`"), "`a\\`&lt;/details>`");
+  assert.equal(T.defuseProse("`a\\`</details>`\nnext <!--"), "`a\\`&lt;/details>`\nnext &lt;!--", "and the rest of the paragraph");
+  assert.equal(T.defuseProse("x `</details>` y"), "x `</details>` y");
+});
+
+test("N2: a JSON-escaped newline between the separator and the value does not hide it", () => {
+  const body = JSON.stringify({ y: "password:\n   hunter2hunter2hunter2" });
+  assert.equal(T.findSecrets(body).length, 1, body);
+  assert.ok(!T.redactSecrets(body, "[R]").includes("hunter2"), T.redactSecrets(body, "[R]"));
+  const before = JSON.stringify({ y: "api_key\n= abcdefghijklmnopq" });
+  assert.ok(!T.redactSecrets(before, "[R]").includes("abcdefghijklm"), before);
+  const md = mk([asst({ type: "tool_use", id: "t1", name: "mcp__a__b", input: { y: "password:\n   hunter2hunter2hunter2", z: 1 } })]);
+  assert.ok(md.includes("hunter2"), "without redaction it stays");
+  const red = build([asst({ type: "tool_use", id: "t1", name: "mcp__a__b", input: { y: "password:\n   hunter2hunter2hunter2", z: 1 } })], ALL, {}, "9.9.9", R);
+  assert.ok(!red.md.includes("hunter2"), red.md);
+  assert.deepEqual(T.findSecrets("Our password policy:\nthe token budget is fine"), []);
+});
+
+test("N2: escaped whitespace around the separator stays linear", () => {
+  const MB = 1_000_000;
+  for (const [name, text] of Object.entries({
+    "password: + \\n repeated": "password:" + "\\n".repeat(MB / 2),
+    "password: + \\n repeated + quote": "password:" + "\\n".repeat(MB / 2) + '"',
+    "password + \\n repeated, no separator": "password" + "\\n".repeat(MB / 2),
+    "password: + real newlines": "password:" + "\n".repeat(MB),
+    "password: + space-\\n pairs": "password:" + " \\n".repeat(MB / 3) + '"',
+    "password:\\n repeated": "password:\\n".repeat(MB / 11),
+  })) {
+    const t0 = performance.now();
+    T.findSecrets(text);
+    T.redactSecrets(text, "[R]");
+    const ms = performance.now() - t0;
+    assert.ok(ms < 1000, `${name}: ${Math.round(ms)} ms`);
+  }
+});

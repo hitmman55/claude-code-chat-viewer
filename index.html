@@ -3076,19 +3076,21 @@
 
       // fix() applied to the parts of a line outside inline code spans → [text, unpaired]. A run
       // of n backticks opens a span closed by the next run of exactly n. A run after an odd
-      // number of backslashes is plain text. When a run stays unpaired — or `open`, a span left
-      // open by an earlier line of the paragraph — the spans can't be trusted (CommonMark may
-      // pair across lines): then nothing is skipped and fix() gets the whole line.
+      // number of backslashes counts as unpaired. When a run stays unpaired — or `open`, a span
+      // left open by an earlier line of the paragraph — the spans can't be trusted (CommonMark
+      // may pair across lines): then nothing is skipped and fix() gets the whole line.
       // Linear: per run length, a cursor over that length's runs that only moves forward.
       function outsideCode(line, fix, open = false) {
         if (!line.includes("`")) return [fix(line), false];
         const runs = [];
+        let escaped = false; // a run after an odd number of backslashes
         for (let i = line.indexOf("`"); i !== -1; i = line.indexOf("`", i)) {
           const start = i;
           while (line.charCodeAt(i) === 96) i++;
           let bs = 0;
           while (start - bs - 1 >= 0 && line.charCodeAt(start - bs - 1) === 92) bs++;
-          if (bs % 2 === 0) runs.push([start, i - start]);
+          if (bs % 2) escaped = true;
+          else runs.push([start, i - start]);
         }
         const byLen = new Map();
         runs.forEach(([, n], k) => {
@@ -3108,6 +3110,9 @@
           spans.push([runs[k][0], cs + cn]);
           k = same.list[same.at];
         }
+        // An escaped run is literal outside a span but not inside one (a code span has no
+        // escapes): which one it is depends on pairing we don't redo, so treat it as unpaired.
+        unpaired ||= escaped;
         if (unpaired || open) return [fix(line), unpaired];
         let out = "";
         let pos = 0;
@@ -3374,7 +3379,8 @@
       // PEM: the BEGIN line, the base64 lines after it (real newlines, or escaped once or twice —
       // JSON, or JSON inside a JSON string; no "-" or space in the class, so it never runs past
       // END) and the END line when there is one.
-      // Generic: whitespace around the separator never crosses a line.
+      // Generic: whitespace around the separator never crosses a real line, but may hold a
+      // JSON-escaped \n, \r or \t (raw JSON of "password:\n   value").
       const SECRET_PATTERNS = [
         /sk-(?<=(?:\\[nrt]|^|[^A-Za-z0-9_-])sk-)[A-Za-z0-9_-]{20,}/g, // sk-ant-, sk-proj-, sk-svcacct-, sk-admin-, sk-…
         /gh[pousr]_[A-Za-z0-9]{30,}/g,
@@ -3384,7 +3390,7 @@
         /-----BEGIN ([A-Z0-9 ]*?)PRIVATE KEY-----(?:(?:\r?\n|(?:\\{1,2}r)?\\{1,2}n)[ \t]*[A-Za-z0-9+\/=]+)*(?:(?:\r?\n|(?:\\{1,2}r)?\\{1,2}n)[ \t]*-----END \1PRIVATE KEY-----)?/g,
         /eyJ(?<=(?:\\[nrt]|^|[^A-Za-z0-9_-])eyJ)[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
         /Bearer [A-Za-z0-9._~+/-]{20,}=*/gi,
-        /(password|passwd|token|api[_-]?key|secret)["'\\]*[ \t]*[=:][ \t]*["'\\]*[^\s"']{12,}/gi,
+        /(password|passwd|token|api[_-]?key|secret)["'\\]*(?:[ \t]|\\[nrt])*[=:](?:[ \t]|\\[nrt])*["'\\]*[^\s"']{12,}/gi,
       ];
       // Spans of all matches, overlapping or touching ones merged into one: a hit is a hit once, and
       // redaction never leaves a fragment of a key behind.
