@@ -1459,6 +1459,7 @@
         statsEl.title = "";
         resumeBtn.hidden = true;
         exportBtn.hidden = true;
+        xpForget();
         searchCountEl.textContent = "";
         search = { terms: [], hits: [], cur: -1, gen: search.gen + 1, ready: Promise.resolve() };
         chatEl.innerHTML = `<div class="empty">${html()}</div>`;
@@ -3982,8 +3983,11 @@
       let xpBuilding = false; // a build is scheduled or running
       let xpAgain = false; // boxes changed meanwhile: one more build, with their state at its start
       let xpGen = 0; // bumped on close: a build still scheduled drops out
-      let xpLast = { rows: null, ms: 0 }; // how long the last Markdown build of these rows took
-      let xpCache = null; // { key, md, hits, n, m, name } — the Markdown of one filter set and language
+      // How long the last Markdown build of the open file took. The file is named by its load number
+      // (loadSeq: a language switch keeps it, every new load bumps it), never by its rows — a held
+      // reference would keep a closed session's records in memory.
+      let xpLast = { seq: -1, ms: 0 };
+      let xpCache = null; // { key, seq, md, hits, n, m, name } — the Markdown of one filter set and language
       let xpOut = null; // what download and copy hand out
       let xpCopyTimer = 0;
 
@@ -4029,7 +4033,7 @@
         xpAgain = false;
         xpReady(false);
         const gen = xpGen;
-        const slow = xpLast.rows === state.rows ? xpLast.ms > XP_SLOW_MS : state.rows.length > XP_SLOW_ROWS;
+        const slow = xpLast.seq === loadSeq ? xpLast.ms > XP_SLOW_MS : state.rows.length > XP_SLOW_ROWS;
         xpBusy.hidden = !slow;
         const run = () => {
           if (gen !== xpGen || !xp.open) return; // closed while waiting; its close event resets the flags
@@ -4050,12 +4054,12 @@
         const t0 = performance.now();
         const f = xpFilters();
         const key = `${locale} ${JSON.stringify(f)}`;
-        if (xpCache?.key !== key || xpCache.rows !== state.rows) {
+        if (xpCache?.key !== key || xpCache.seq !== loadSeq) {
           const meta = exportMeta(state.rows, state.tri, state.fname);
           const md = exportMarkdown(state.rows, state.index, f, meta, L(), VERSION);
           const { n, m } = exportCounts(state.rows, state.index, f);
-          xpCache = { key, rows: state.rows, md, n, m, hits: findSecrets(md), name: exportFileName(meta) };
-          xpLast = { rows: state.rows, ms: performance.now() - t0 };
+          xpCache = { key, seq: loadSeq, md, n, m, hits: findSecrets(md), name: exportFileName(meta) };
+          xpLast = { seq: loadSeq, ms: performance.now() - t0 };
         }
         xpOut = xpRedact.checked ? redactSecrets(xpCache.md, L().expRedacted) : xpCache.md;
         xpShowBuild();
@@ -4133,10 +4137,15 @@
       xp.addEventListener("click", (e) => {
         if (e.target === xp) xp.close();
       });
+      // Drop all the export holds of a file when another file loads (showNotice).
+      function xpForget() {
+        xpCache = xpOut = null;
+        xpLast = { seq: -1, ms: 0 };
+      }
       xp.addEventListener("close", () => {
         xpGen++;
         xpBuilding = xpAgain = false;
-        xpCache = xpOut = null; // a big session's text is not kept around
+        xpCache = xpOut = null; // a big session's text is not kept around; xpLast is only numbers
         xpList.replaceChildren();
         if (!exportBtn.hidden) exportBtn.focus();
       });
