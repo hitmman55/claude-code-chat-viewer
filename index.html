@@ -2926,7 +2926,7 @@
         /-----BEGIN [A-Z ]*PRIVATE KEY-----/g,
         /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
         /Bearer [A-Za-z0-9._~+/-]{20,}=*/g,
-        /(password|passwd|token|api[_-]?key|secret)["'\\]*\s*[=:]\s*["'\\]*[^\s"'\\]{12,}/gi,
+        /(password|passwd|token|api[_-]?key|secret)["'\\]*\s*[=:]\s*["'\\]*[^\s"']{12,}/gi,
       ];
       // Spans of all matches, overlapping or touching ones merged into one: a hit is a hit once, and
       // redaction never leaves a fragment of a key behind.

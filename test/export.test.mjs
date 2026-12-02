@@ -403,3 +403,10 @@ test("a JWT is not matched from the middle of a base64 word", () => {
   assert.equal(T.findSecrets("a " + jwt).length, 1);
   assert.equal(T.findSecrets("Xx" + jwt).length, 0);
 });
+
+test("a backslash inside or after the value does not leak it", () => {
+  for (const text of ["password=abc\\def1234567890", "password=abcdefghijklmnop\\qrs"]) {
+    assert.equal(T.findSecrets(text).length, 1, text);
+    assert.equal(T.redactSecrets(text, "[R]"), "[R]", text);
+  }
+});
