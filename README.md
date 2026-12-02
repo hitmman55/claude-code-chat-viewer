@@ -48,18 +48,18 @@ This viewer turns such a `.jsonl` into a readable feed with color-coded roles, c
 
 ## Alternatives
 
-Several good tools read the same files. From their READMEs, as of December 2026:
+Several good tools read the same files. From their READMEs and documentation, as of December 2026:
 
 |  | Install | How it runs | All sessions, search across them | Live updates | Export | Hides secrets on export | UI languages |
 |---|---|---|---|---|---|---|---|
-| **This viewer** | none | a page in the browser, also from `file://` | no: one session at a time | no | Markdown | yes | 6, Arabic right-to-left |
-| [claude-code-log](https://github.com/daaain/claude-code-log) | `uvx` (Python) | command line → HTML files; local server for search | yes | yes | HTML, Markdown, JSON | not stated | not stated |
-| [claude-history](https://github.com/raine/claude-history) | install script, Homebrew, cargo | terminal UI | yes, fuzzy and semantic | rescans every few minutes | file, clipboard | not stated | not stated |
+| **This viewer** | none | a page in the browser, also from `file://` | no: one session at a time | no | Markdown | yes, by pattern (on by default) | 6, Arabic right-to-left |
+| [claude-code-log](https://github.com/daaain/claude-code-log) | `uvx` (Python) | command line and terminal UI → HTML and Markdown files; local server for search | yes | yes | HTML, Markdown, JSON | not stated | not stated |
+| [claude-history](https://github.com/raine/claude-history) | install script, Homebrew, cargo | terminal UI | yes, fuzzy and semantic | optional background service re-indexes every 5–20 min | file, clipboard | not stated | not stated |
 | [Omnilogue](https://github.com/jhlee0409/omnilogue) | desktop app | app; optional local server | yes, also for other coding assistants | yes | HTML, JSON | not stated | 5 |
 | [claude-code-transcripts](https://github.com/simonw/claude-code-transcripts) | `uvx` (Python) | command line → HTML pages, Gist | list of sessions, archive of all | not stated | HTML, Gist | not stated | not stated |
 | `claude --resume`, `/export` | built in | inside Claude Code | session picker across projects | — | plain text | not stated | — |
 
-**Where they are stronger:** browsing and searching every session at once (claude-code-log, claude-history, Omnilogue), live updates, assistants other than Claude Code (Omnilogue, claude-history); and `--resume` continues a session instead of just reading it.
+**Where they are stronger:** browsing and searching every session at once (claude-code-log, claude-history, Omnilogue), live updates, coding assistants other than Claude Code (Omnilogue, claude-history; claude-code-log experimentally), and continuing a session rather than only reading it (`--resume`, claude-history, Omnilogue, claude-code-log's terminal UI).
 
 **Where this one fits:** a machine where you can't or won't install anything; one file or a link that opens on any computer; reading one session closely — every record labelled for what it is, unknown record types kept; and handing a session to another AI as Markdown with keys replaced.
 

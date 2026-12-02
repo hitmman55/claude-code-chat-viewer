@@ -9,7 +9,7 @@
 
 # Claude Code Chat Viewer
 
-**Un visualiseur de transcriptions Claude Code en un seul fichier HTML.** Ouvrez une session de `~/.claude/projects/` et lisez-la comme un fil propre, avec recherche : vos messages, les réponses de Claude, la réflexion, les appels d'outils avec leurs diffs, les rapports des sous-agents. Exportez-la en Markdown — pour vos archives ou pour une autre IA — avec les clés et mots de passe remplacés. Rien à installer, pas de serveur, fonctionne hors ligne et depuis `file://` ; vos transcriptions ne quittent jamais votre machine.
+**Une visionneuse de transcriptions Claude Code en un seul fichier HTML.** Ouvrez une session de `~/.claude/projects/` et lisez-la comme un fil propre, avec recherche : vos messages, les réponses de Claude, la réflexion, les appels d'outils avec leurs diffs, les rapports des sous-agents. Exportez-la en Markdown — pour vos archives ou pour une autre IA — avec les clés et mots de passe remplacés. Rien à installer, pas de serveur, fonctionne hors ligne et depuis `file://` ; vos transcriptions ne quittent jamais votre machine.
 
 <p align="center">
   <a href="https://hitmman55.github.io/claude-code-chat-viewer/">
@@ -48,20 +48,20 @@ Cette visionneuse transforme un tel `.jsonl` en un flux lisible avec des rôles 
 
 ## Alternatives
 
-D'autres bons outils lisent les mêmes fichiers. D'après leurs README, en décembre 2026 :
+D'autres bons outils lisent les mêmes fichiers. D'après leurs README et leur documentation, en décembre 2026 :
 
 |  | Installation | Fonctionnement | Toutes les sessions, recherche dans toutes | Mise à jour en direct | Export | Masque les secrets à l'export | Langues de l'interface |
 |---|---|---|---|---|---|---|---|
-| **Ce visualiseur** | aucune | une page dans le navigateur, aussi depuis `file://` | non : une session à la fois | non | Markdown | oui | 6, arabe de droite à gauche |
-| [claude-code-log](https://github.com/daaain/claude-code-log) | `uvx` (Python) | ligne de commande → fichiers HTML ; serveur local pour la recherche | oui | oui | HTML, Markdown, JSON | non indiqué | non indiqué |
-| [claude-history](https://github.com/raine/claude-history) | script d'installation, Homebrew, cargo | interface en terminal | oui, floue et sémantique | relit toutes les quelques minutes | fichier, presse-papiers | non indiqué | non indiqué |
+| **Cette visionneuse** | aucune | une page dans le navigateur, aussi depuis `file://` | non : une session à la fois | non | Markdown | oui, par motifs (activé par défaut) | 6, arabe de droite à gauche |
+| [claude-code-log](https://github.com/daaain/claude-code-log) | `uvx` (Python) | ligne de commande et interface en terminal → fichiers HTML et Markdown ; serveur local pour la recherche | oui | oui | HTML, Markdown, JSON | non indiqué | non indiqué |
+| [claude-history](https://github.com/raine/claude-history) | script d'installation, Homebrew, cargo | interface en terminal | oui, floue et sémantique | en option : un service d'arrière-plan réindexe toutes les 5 à 20 minutes | fichier, presse-papiers | non indiqué | non indiqué |
 | [Omnilogue](https://github.com/jhlee0409/omnilogue) | application de bureau | application ; serveur local en option | oui, aussi pour d'autres assistants | oui | HTML, JSON | non indiqué | 5 |
 | [claude-code-transcripts](https://github.com/simonw/claude-code-transcripts) | `uvx` (Python) | ligne de commande → pages HTML, Gist | liste des sessions, archive de toutes | non indiqué | HTML, Gist | non indiqué | non indiqué |
 | `claude --resume`, `/export` | intégré | dans Claude Code | choix de session dans tous les projets | — | texte brut | non indiqué | — |
 
-**Là où ils sont plus forts :** parcourir et chercher dans toutes les sessions à la fois (claude-code-log, claude-history, Omnilogue), la mise à jour en direct, d'autres assistants que Claude Code (Omnilogue, claude-history) ; et `--resume` reprend la session au lieu de seulement l'afficher.
+**Là où ils sont plus forts :** parcourir et chercher dans toutes les sessions à la fois (claude-code-log, claude-history, Omnilogue), la mise à jour en direct, d'autres assistants de programmation que Claude Code (Omnilogue, claude-history ; claude-code-log à titre expérimental) et reprendre une session au lieu de seulement la lire (`--resume`, claude-history, Omnilogue, l'interface en terminal de claude-code-log).
 
-**Quand choisir celui-ci :** une machine où l'on ne peut ou ne veut rien installer ; un seul fichier ou un lien qui s'ouvre sur n'importe quel ordinateur ; lire une session de près — chaque enregistrement étiqueté pour ce qu'il est, les types inconnus conservés ; et confier une session à une autre IA en Markdown, clés remplacées.
+**Quand choisir celle-ci :** une machine où l'on ne peut ou ne veut rien installer ; un seul fichier ou un lien qui s'ouvre sur n'importe quel ordinateur ; lire une session de près — chaque enregistrement étiqueté pour ce qu'il est, les types inconnus conservés ; et confier une session à une autre IA en Markdown, clés remplacées.
 
 ## Ce qui est affiché
 

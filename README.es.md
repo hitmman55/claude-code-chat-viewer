@@ -48,18 +48,18 @@ Este visor convierte ese `.jsonl` en un feed legible con colores por rol, bloque
 
 ## Alternativas
 
-Otras buenas herramientas leen los mismos archivos. Según sus README, a diciembre de 2026:
+Otras buenas herramientas leen los mismos archivos. Según sus README y documentación, a diciembre de 2026:
 
 |  | Instalación | Cómo funciona | Todas las sesiones y búsqueda entre ellas | Actualización en vivo | Exportación | Oculta secretos al exportar | Idiomas de la interfaz |
 |---|---|---|---|---|---|---|---|
-| **Este visor** | ninguna | una página en el navegador, también desde `file://` | no: una sesión a la vez | no | Markdown | sí | 6, árabe de derecha a izquierda |
-| [claude-code-log](https://github.com/daaain/claude-code-log) | `uvx` (Python) | línea de comandos → archivos HTML; servidor local para buscar | sí | sí | HTML, Markdown, JSON | no indicado | no indicado |
-| [claude-history](https://github.com/raine/claude-history) | script de instalación, Homebrew, cargo | interfaz de terminal | sí, difusa y semántica | vuelve a leer cada pocos minutos | archivo, portapapeles | no indicado | no indicado |
+| **Este visor** | ninguna | una página en el navegador, también desde `file://` | no: una sesión a la vez | no | Markdown | sí, por patrones (activado por defecto) | 6, árabe de derecha a izquierda |
+| [claude-code-log](https://github.com/daaain/claude-code-log) | `uvx` (Python) | línea de comandos e interfaz de terminal → archivos HTML y Markdown; servidor local para buscar | sí | sí | HTML, Markdown, JSON | no indicado | no indicado |
+| [claude-history](https://github.com/raine/claude-history) | script de instalación, Homebrew, cargo | interfaz de terminal | sí, difusa y semántica | opcional: un servicio en segundo plano reindexa cada 5–20 minutos | archivo, portapapeles | no indicado | no indicado |
 | [Omnilogue](https://github.com/jhlee0409/omnilogue) | aplicación de escritorio | aplicación; servidor local opcional | sí, también para otros asistentes | sí | HTML, JSON | no indicado | 5 |
 | [claude-code-transcripts](https://github.com/simonw/claude-code-transcripts) | `uvx` (Python) | línea de comandos → páginas HTML, Gist | lista de sesiones, archivo de todas | no indicado | HTML, Gist | no indicado | no indicado |
 | `claude --resume`, `/export` | integrado | dentro de Claude Code | selector de sesiones de todos los proyectos | — | texto plano | no indicado | — |
 
-**Dónde son más fuertes:** ver y buscar en todas las sesiones a la vez (claude-code-log, claude-history, Omnilogue), la actualización en vivo, otros asistentes además de Claude Code (Omnilogue, claude-history); y `--resume` continúa la sesión en lugar de solo mostrarla.
+**Dónde son más fuertes:** ver y buscar en todas las sesiones a la vez (claude-code-log, claude-history, Omnilogue), la actualización en vivo, otros asistentes de programación además de Claude Code (Omnilogue, claude-history; claude-code-log de forma experimental) y continuar una sesión en lugar de solo leerla (`--resume`, claude-history, Omnilogue, la interfaz de terminal de claude-code-log).
 
 **Cuándo encaja este:** un equipo donde no puedes o no quieres instalar nada; un solo archivo o un enlace que se abre en cualquier ordenador; leer una sesión con detalle —cada registro etiquetado por lo que es, los tipos desconocidos se conservan—; y pasar una sesión a otra IA en Markdown con las claves sustituidas.
 

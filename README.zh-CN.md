@@ -48,20 +48,20 @@ Claude Code 把每次会话写入 `~/.claude/projects/<project>/<session-uuid>.j
 
 ## 同类工具
 
-还有一些不错的工具读取同样的文件。以下依据它们的 README（2026 年 12 月）：
+还有一些不错的工具读取同样的文件。以下依据它们的 README 和文档（2026 年 12 月）：
 
 |  | 安装 | 运行方式 | 全部会话及跨会话搜索 | 实时更新 | 导出 | 导出时隐藏密钥 | 界面语言 |
 |---|---|---|---|---|---|---|---|
-| **本查看器** | 无需安装 | 浏览器中的页面，也可从 `file://` 打开 | 否：一次一个会话 | 否 | Markdown | 是 | 6 种，阿拉伯语从右到左 |
-| [claude-code-log](https://github.com/daaain/claude-code-log) | `uvx`（Python） | 命令行 → HTML 文件；本地服务器用于搜索 | 是 | 是 | HTML、Markdown、JSON | 未说明 | 未说明 |
-| [claude-history](https://github.com/raine/claude-history) | 安装脚本、Homebrew、cargo | 终端界面 | 是，模糊搜索和语义搜索 | 每隔几分钟重新扫描 | 文件、剪贴板 | 未说明 | 未说明 |
+| **本查看器** | 无需安装 | 浏览器中的页面，也可从 `file://` 打开 | 否：一次一个会话 | 否 | Markdown | 是，按模式识别（默认开启） | 6 种，阿拉伯语从右到左 |
+| [claude-code-log](https://github.com/daaain/claude-code-log) | `uvx`（Python） | 命令行和终端界面 → HTML 和 Markdown 文件；本地服务器用于搜索 | 是 | 是 | HTML、Markdown、JSON | 未说明 | 未说明 |
+| [claude-history](https://github.com/raine/claude-history) | 安装脚本、Homebrew、cargo | 终端界面 | 是，模糊搜索和语义搜索 | 可选：后台服务每 5–20 分钟重建索引 | 文件、剪贴板 | 未说明 | 未说明 |
 | [Omnilogue](https://github.com/jhlee0409/omnilogue) | 桌面应用 | 应用；可选本地服务器 | 是，也支持其他编程助手 | 是 | HTML、JSON | 未说明 | 5 种 |
 | [claude-code-transcripts](https://github.com/simonw/claude-code-transcripts) | `uvx`（Python） | 命令行 → HTML 页面、Gist | 会话列表、全部存档 | 未说明 | HTML、Gist | 未说明 | 未说明 |
 | `claude --resume`、`/export` | 内置 | Claude Code 内部 | 跨项目选择会话 | — | 纯文本 | 未说明 | — |
 
-**它们更强的地方：**一次浏览和搜索所有会话（claude-code-log、claude-history、Omnilogue）、实时更新、支持 Claude Code 以外的助手（Omnilogue、claude-history）；而 `--resume` 能继续会话，而不只是显示它。
+**它们更强的地方**：一次浏览和搜索所有会话（claude-code-log、claude-history、Omnilogue）、实时更新、支持 Claude Code 以外的编程助手（Omnilogue、claude-history；claude-code-log 为实验性支持），以及继续会话而不只是阅读它（`--resume`、claude-history、Omnilogue、claude-code-log 的终端界面）。
 
-**适合用本工具的场合：**在不能或不想安装任何东西的机器上；一个文件或一个链接，在任何电脑上都能打开；仔细阅读一个会话——每条记录都按其实际含义标注，未知类型的记录不会丢失；以及把会话以 Markdown 交给另一个 AI，密钥已替换。
+**适合用本工具的场合**：在不能或不想安装任何东西的机器上；一个文件或一个链接，在任何电脑上都能打开；仔细阅读一个会话——每条记录都按其实际含义标注，未知类型的记录不会丢失；以及把会话以 Markdown 交给另一个 AI，密钥已替换。
 
 ## 显示的内容
 

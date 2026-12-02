@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- The empty screen says that the `.claude` folder is hidden and how to show it in the file dialog: `Cmd+Shift+.` on a Mac, `Ctrl+H` on Linux, a typed path on Windows.
+- The empty screen says how to reach the `.claude` folder from the file dialog: on a Mac and on Linux it is hidden (`Cmd+Shift+.`, `Ctrl+H`), on Windows you type its path.
 - A link to the page shows a card with a picture in chats and posts (Open Graph and Twitter card tags).
 
 ### Changed
