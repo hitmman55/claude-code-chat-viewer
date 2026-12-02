@@ -3008,33 +3008,86 @@
       // The session as a Markdown file: header, then one piece per feed block. Pure functions —
       // the dialog, the language dictionary (t) and the download live in the page.
 
+      // The longest run of backticks in s — a loop: Math.max(...runs) overflows the stack at ~200k runs.
+      function longestTicks(s) {
+        let best = 0;
+        for (let i = s.indexOf("`"); i !== -1; i = s.indexOf("`", i)) {
+          const start = i;
+          while (s.charCodeAt(i) === 96) i++;
+          if (i - start > best) best = i - start;
+        }
+        return best;
+      }
+
       // A fence of backticks longer than any run in the text, so the text cannot close it.
       function mdFence(text, lang = "") {
-        const runs = toStr(text).match(/`+/g) ?? [];
-        const f = "`".repeat(Math.max(3, ...runs.map((x) => x.length + 1)));
-        return `${f}${lang}\n${toStr(text)}\n${f}`;
+        const s = toStr(text);
+        const f = "`".repeat(Math.max(3, longestTicks(s) + 1));
+        return `${f}${lang}\n${s}\n${f}`;
       }
 
       // Inline code that survives backticks in the text (CommonMark: longer delimiter, padded).
       function mdCode(s) {
         const t = toStr(s).replace(/\s+/g, " ");
-        const runs = t.match(/`+/g) ?? [];
-        if (!runs.length) return `\`${t}\``;
-        const d = "`".repeat(Math.max(...runs.map((x) => x.length)) + 1);
+        const n = longestTicks(t);
+        if (!n) return `\`${t}\``;
+        const d = "`".repeat(n + 1);
         return `${d} ${t} ${d}`;
       }
 
-      // Prose of a message into the file: the markup that would break the surrounding
-      // <details> frame or hide text (<!--, <details>, <summary>) outside code loses its "<";
-      // an unclosed code fence is closed at the end so it cannot swallow what follows.
+      // Tags that break the surrounding <details> frame or hide text, anywhere in a line.
+      const FRAME_TAG = /<(?=!--|\/?details|\/?summary)/gi;
+      // HTML blocks that run to their closing tag — without one, to the end of the file
+      // (CommonMark kinds 1–5: <script/pre/style/textarea, <!--, <?, <!X, <![CDATA[).
+      const HTML_BLOCK = /^ {0,3}<(?=\?|!\[CDATA\[|![A-Za-z]|(?:script|pre|style|textarea)(?:[\s>]|$))/i;
+
+      // fix() applied to the parts of a line outside inline code spans. A run of n backticks
+      // opens a span closed by the next run of exactly n; an unpaired run is plain text.
+      // Linear: per run length, a cursor over that length's runs that only moves forward.
+      function outsideCode(line, fix) {
+        if (!line.includes("`")) return fix(line);
+        const runs = [];
+        for (let i = line.indexOf("`"); i !== -1; i = line.indexOf("`", i)) {
+          const start = i;
+          while (line.charCodeAt(i) === 96) i++;
+          runs.push([start, i - start]);
+        }
+        const byLen = new Map();
+        runs.forEach(([, n], k) => {
+          if (!byLen.has(n)) byLen.set(n, { at: 0, list: [] });
+          byLen.get(n).list.push(k);
+        });
+        let out = "";
+        let pos = 0;
+        for (let k = 0; k < runs.length; k++) {
+          const same = byLen.get(runs[k][1]);
+          while (same.at < same.list.length && same.list[same.at] <= k) same.at++;
+          if (same.at === same.list.length) continue;
+          const [cs, cn] = runs[same.list[same.at]];
+          out += fix(line.slice(pos, runs[k][0])) + line.slice(runs[k][0], cs + cn);
+          pos = cs + cn;
+          k = same.list[same.at];
+        }
+        return out + fix(line.slice(pos));
+      }
+      function defuseLine(line) {
+        if (!line.includes("<")) return line;
+        const m = HTML_BLOCK.exec(line);
+        const at = m ? m[0].length : 0; // m[0] ends with the "<"
+        return (m ? `${line.slice(0, at - 1)}&lt;` : "") + outsideCode(line.slice(at), (s) => s.replace(FRAME_TAG, "&lt;"));
+      }
+
+      // Prose of a message into the file: outside code, the markup that would break the
+      // surrounding <details> frame or hide text (<!--, <details>, <summary>) and the HTML
+      // blocks that swallow the rest of the file lose their "<"; an unclosed code fence is
+      // closed at the end so it cannot swallow what follows. CR, LF and CRLF all end a line.
       function defuseProse(text) {
         const src = toStr(text);
         const eol = src.includes("\r\n") ? "\r\n" : "\n";
-        const lines = src.split("\n");
+        const parts = src.split(/(\r\n|\r|\n)/); // lines at even indexes, their endings between
         let open = null; // { ch, len } of the fence being inside
-        for (let i = 0; i < lines.length; i++) {
-          const cr = lines[i].endsWith("\r") ? "\r" : "";
-          const line = cr ? lines[i].slice(0, -1) : lines[i];
+        for (let i = 0; i < parts.length; i += 2) {
+          const line = parts[i];
           const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
           if (open) {
             if (fence && fence[1][0] === open.ch && fence[1].length >= open.len && !fence[2].trim()) open = null;
@@ -3044,19 +3097,21 @@
             open = { ch: fence[1][0], len: fence[1].length };
             continue;
           }
-          lines[i] = line.replace(/<(?=!--|\/?details|\/?summary)/gi, "&lt;") + cr;
+          parts[i] = defuseLine(line);
         }
-        const out = lines.join("\n");
+        const out = parts.join("");
         return open ? out + eol + open.ch.repeat(open.len) : out;
       }
 
-      // Text of one line for <summary> and headings: no markup, no line breaks.
-      const escSummary = (s) =>
-        toStr(s)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/\s*\n\s*/g, " ");
+      // Text of one line for <summary> and headings: no markup, no line breaks (CR, LF or
+      // CRLF, with the spaces around them, become one space). Split, not /\s*\n\s*/: that
+      // one is quadratic on a long run of spaces.
+      const escSummary = (s) => {
+        const t = toStr(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        if (!/[\r\n]/.test(t)) return t;
+        const lines = t.split(/[\r\n]\s*/);
+        return lines.map((l, i) => (i < lines.length - 1 ? l.trimEnd() : l)).join(" ");
+      };
 
       // The last explicit title the session got: renamed by hand, else made by the CLI.
       function sessionTitle(rows) {
@@ -3092,8 +3147,9 @@
 
       // Local browser time, YYYY-MM-DD HH:MM; null for a bad stamp.
       function localStamp(ts) {
+        if (typeof ts !== "string") return null; // new Date({"toString":1}) throws
         const d = new Date(ts);
-        if (typeof ts !== "string" || Number.isNaN(d.getTime())) return null;
+        if (Number.isNaN(d.getTime())) return null;
         const p = (n) => String(n).padStart(2, "0");
         return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
       }

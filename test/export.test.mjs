@@ -16,7 +16,7 @@ const T = new Function(
   section("triage") +
     section("rules") +
     section("export") +
-    "\nreturn { buildIndex, rowBlocks, MAX_PROSE, MAX_SVC, mdFence, defuseProse, escSummary, sessionTitle, exportMeta, exportCounts, exportMarkdown, exportFileName, SECRET_PATTERNS, findSecrets, redactSecrets, estimateTokens };",
+    "\nreturn { buildIndex, rowBlocks, MAX_PROSE, MAX_SVC, mdFence, mdCode, defuseProse, escSummary, sessionTitle, exportMeta, exportCounts, exportMarkdown, exportFileName, SECRET_PATTERNS, findSecrets, redactSecrets, estimateTokens };",
 )();
 
 const asst = (...content) => ({ type: "assistant", message: { role: "assistant", content }, timestamp: "2026-04-21T10:00:00.000Z" });
@@ -123,6 +123,79 @@ test("defuseProse escapes frame-breaking tags outside code only", () => {
 
 test("escSummary", () => {
   assert.equal(T.escSummary("a<b>&\nc"), "a&lt;b&gt;&amp; c");
+  assert.equal(T.escSummary("a\rb"), "a b", "a lone CR is a line ending too");
+  assert.equal(T.escSummary("a \r\n\n b"), "a b");
+  assert.equal(T.escSummary("  lead"), "  lead");
+});
+
+test("escSummary is linear on a long run of spaces", () => {
+  const s = "a" + " ".repeat(200_000) + "b";
+  const t0 = performance.now();
+  assert.equal(T.escSummary(s), s);
+  assert.equal(T.escSummary(s + "\nc"), s + " c");
+  assert.ok(performance.now() - t0 < 1000, `${Math.round(performance.now() - t0)} ms`);
+});
+
+test("defuseProse defuses HTML blocks that run to their closing tag", () => {
+  for (const [src, out] of [
+    ["<?php echo 1;\nwhy", "&lt;?php echo 1;\nwhy"],
+    ["<![CDATA[ x", "&lt;![CDATA[ x"],
+    ["<!DOCTYPE html>", "&lt;!DOCTYPE html>"],
+    ["<script>\nalert(1)", "&lt;script>\nalert(1)"],
+    ["<script src=x>", "&lt;script src=x>"],
+    ["<SCRIPT", "&lt;SCRIPT"],
+    ["   <pre>\nfoo", "   &lt;pre>\nfoo"],
+    ["<style>\nbody{}", "&lt;style>\nbody{}"],
+    ["<textarea>", "&lt;textarea>"],
+    ["text\n<pre>", "text\n&lt;pre>"],
+  ])
+    assert.equal(T.defuseProse(src), out, src);
+  for (const src of ["<b>ok</b>", "<scripts>", "<presentation>", "    <script>", "a <script> mid-line", "<!-x", "```\n<?php\n```"])
+    assert.equal(T.defuseProse(src), src, src);
+});
+
+test("defuseProse treats a lone CR as a line ending", () => {
+  const out = T.defuseProse("intro\r```js\rcode");
+  assert.ok(out.endsWith("\n```"), JSON.stringify(out));
+  assert.equal(T.defuseProse("a\r<details>"), "a\r&lt;details>");
+  assert.equal(T.defuseProse("```\r<details>\r```\r<details>"), "```\r<details>\r```\r&lt;details>");
+});
+
+test("defuseProse leaves inline code spans alone", () => {
+  assert.equal(T.defuseProse("use `</details>` here"), "use `</details>` here");
+  assert.equal(T.defuseProse("``a</details>`` and </details>"), "``a</details>`` and &lt;/details>");
+  assert.equal(T.defuseProse("` </details>"), "` &lt;/details>", "an unclosed backtick is not a code span");
+  assert.equal(T.defuseProse("`` `</summary>` `` <summary>"), "`` `</summary>` `` &lt;summary>");
+  assert.equal(T.defuseProse("``x` </details>"), "``x` &lt;/details>", "runs of different length do not pair");
+  assert.equal(T.defuseProse("<details> `a`"), "&lt;details> `a`");
+});
+
+test("defuseProse is linear on a long line of unpaired backtick runs", () => {
+  let line = "";
+  for (let k = 1; k <= 3000; k++) line += "`".repeat(k) + " <!-- "; // no two runs of one length: none pairs
+  const t0 = performance.now();
+  const out = T.defuseProse(line);
+  assert.ok(!out.includes("<!--"));
+  assert.ok(performance.now() - t0 < 1000, `${Math.round(performance.now() - t0)} ms`);
+});
+
+test("fences and code spans survive 200k backtick runs", () => {
+  const s = "`a ".repeat(200_000);
+  assert.ok(T.mdFence(s).startsWith("```\n"), "longest run 1 -> fence of 3");
+  assert.ok(T.mdFence(s + "````").startsWith("`````\n"));
+  assert.ok(T.mdCode("`a".repeat(200_000)).startsWith("`` `a"));
+  assert.equal(T.mdCode("a```b"), "```` a```b ````");
+  assert.equal(T.mdCode("ab"), "`ab`");
+});
+
+test("a timestamp that is not a string does not break the export", () => {
+  const rows = [
+    { type: "user", message: { role: "user", content: "hello" }, timestamp: { toString: 1 } },
+    asst({ type: "text", text: "after" }),
+  ];
+  const md = mk(rows);
+  const text = typeof md === "string" ? md : md.md;
+  assert.ok(text.includes("hello") && text.includes("after"), text);
 });
 
 test("sessionTitle prefers the last customTitle, then the last aiTitle", () => {
