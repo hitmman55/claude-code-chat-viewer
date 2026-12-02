@@ -19,7 +19,13 @@
       content="Browse and search Claude Code conversation history offline: one HTML file that reads JSONL session transcripts from ~/.claude/projects."
     />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:url" content="https://hitmman55.github.io/claude-code-chat-viewer/" />
+    <meta property="og:image" content="https://hitmman55.github.io/claude-code-chat-viewer/social-preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="Claude Code Chat Viewer: a Claude Code session as a feed — a question, an edit and its diff" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://hitmman55.github.io/claude-code-chat-viewer/social-preview.png" />
     <script src="lib/marked.min.js"></script>
     <style>
       :root {
@@ -555,6 +561,17 @@
         padding: 60px 20px;
         font-size: 15px;
       }
+      /* paths and keys read left to right in an RTL page too */
+      .empty code,
+      .empty .kbd {
+        direction: ltr;
+        unicode-bidi: isolate;
+      }
+      .empty .hidden-hint {
+        display: inline-block;
+        margin-top: 8px;
+        font-size: 13px;
+      }
       .kbd {
         background: var(--bg-3);
         padding: 2px 6px;
@@ -805,6 +822,7 @@
           dropHint: "or drag it here",
           dropFolderHint: "Folder drops aren't supported yet — drop a single .jsonl file.",
           usuallyAt: "Usually at",
+          hiddenHint: "The <code>.claude</code> folder is hidden. In the file dialog: Mac — <span class=\"kbd\">Cmd+Shift+.</span>, Linux — <span class=\"kbd\">Ctrl+H</span>, Windows — type <code>%USERPROFILE%\\.claude\\projects</code> in the file name box.",
           reading: "Reading…",
           errRead: "Read error:",
           emptyFile: "Empty file or not JSONL.",
@@ -885,6 +903,7 @@
           dropHint: "или перетащи его сюда",
           dropFolderHint: "Папки пока не поддерживаются — перетащи один .jsonl файл.",
           usuallyAt: "Обычно лежит в",
+          hiddenHint: "Папка <code>.claude</code> скрытая. В окне выбора файла: Mac — <span class=\"kbd\">Cmd+Shift+.</span>, Linux — <span class=\"kbd\">Ctrl+H</span>, Windows — введите <code>%USERPROFILE%\\.claude\\projects</code> в поле имени файла.",
           reading: "Читаю…",
           errRead: "Ошибка чтения:",
           emptyFile: "Файл пустой или не JSONL.",
@@ -965,6 +984,7 @@
           dropHint: "o arrástralo aquí",
           dropFolderHint: "Las carpetas aún no se admiten — arrastra un solo archivo .jsonl.",
           usuallyAt: "Normalmente en",
+          hiddenHint: "La carpeta <code>.claude</code> está oculta. En el diálogo de archivos: Mac — <span class=\"kbd\">Cmd+Shift+.</span>, Linux — <span class=\"kbd\">Ctrl+H</span>, Windows — escribe <code>%USERPROFILE%\\.claude\\projects</code> en el campo del nombre de archivo.",
           reading: "Leyendo…",
           errRead: "Error de lectura:",
           emptyFile: "Archivo vacío o no es JSONL.",
@@ -1046,6 +1066,7 @@
           dropFolderHint:
             "Les dossiers ne sont pas encore pris en charge — dépose un seul fichier .jsonl.",
           usuallyAt: "Habituellement dans",
+          hiddenHint: "Le dossier <code>.claude</code> est masqué. Dans la fenêtre de choix de fichier : Mac — <span class=\"kbd\">Cmd+Maj+.</span>, Linux — <span class=\"kbd\">Ctrl+H</span>, Windows — tapez <code>%USERPROFILE%\\.claude\\projects</code> dans le champ du nom de fichier.",
           reading: "Lecture…",
           errRead: "Erreur de lecture :",
           emptyFile: "Fichier vide ou pas du JSONL.",
@@ -1126,6 +1147,7 @@
           dropHint: "或拖到这里",
           dropFolderHint: "暂不支持拖放文件夹 — 请拖放单个 .jsonl 文件。",
           usuallyAt: "通常位于",
+          hiddenHint: "<code>.claude</code> 文件夹是隐藏的。在选择文件的窗口中：Mac 按 <span class=\"kbd\">Cmd+Shift+.</span>，Linux 按 <span class=\"kbd\">Ctrl+H</span>，Windows 在文件名框中输入 <code>%USERPROFILE%\\.claude\\projects</code>。",
           reading: "读取中…",
           errRead: "读取错误:",
           emptyFile: "文件为空或不是 JSONL。",
@@ -1206,6 +1228,7 @@
           dropHint: "أو اسحبه إلى هنا",
           dropFolderHint: "لا يدعم سحب المجلدات بعد — أسقط ملف .jsonl واحدًا.",
           usuallyAt: "عادةً في",
+          hiddenHint: "المجلد <code>.claude</code> مخفي. في نافذة اختيار الملف: على Mac اضغط <span class=\"kbd\">Cmd+Shift+.</span>، وعلى Linux اضغط <span class=\"kbd\">Ctrl+H</span>، وعلى Windows اكتب <code>%USERPROFILE%\\.claude\\projects</code> في حقل اسم الملف.",
           reading: "جارٍ القراءة…",
           errRead: "خطأ في القراءة:",
           emptyFile: "ملف فارغ أو ليس JSONL.",
@@ -4145,6 +4168,7 @@
           `${L().pick} <span class="kbd">.jsonl</span> ${L().transcriptHint} ` +
           `<i>${L().dropHint}</i>.<br>` +
           `${L().usuallyAt} <code>~/.claude/projects/&lt;project&gt;/&lt;session-uuid&gt;.jsonl</code>` +
+          `<br><span class="hidden-hint">${L().hiddenHint}</span>` +
           demoBtn;
         const btn = document.getElementById("demo-btn");
         if (btn) btn.addEventListener("click", loadDemo);

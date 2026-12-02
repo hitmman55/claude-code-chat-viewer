@@ -6,7 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- The empty screen says that the `.claude` folder is hidden and how to show it in the file dialog: `Cmd+Shift+.` on a Mac, `Ctrl+H` on Linux, a typed path on Windows.
+- A link to the page shows a card with a picture in chats and posts (Open Graph and Twitter card tags).
+
+### Changed
+
+- The bundled example shows a diff: its `Edit` result carries the patch Claude Code stores with it.
+- README: a shorter introduction, a 13-second tour of the viewer and an Alternatives section that compares it with other tools, including where they are stronger.
+
+### Fixed
+
+- In Arabic, the paths and keys on the empty screen read left to right.
 
 ## [0.1.6] — 2026-12-02
 
@@ -167,7 +179,8 @@ First public release.
 - GitHub Pages hosted live demo.
 - Single-file release build via CI — one HTML with marked.min.js inlined, available as a release asset.
 
-[Unreleased]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.5...HEAD
+[Unreleased]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.6...HEAD
+[0.1.6]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.2...v0.1.3
