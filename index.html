@@ -2160,21 +2160,39 @@
         if (f.reader) return cls.includes("divider") || ((cls.includes("user") || cls.includes("assistant")) && !cls.includes("toolrun"));
         return !Object.entries(FILTER_CLASSES).some(([k, cs]) => !f[k] && cs.some((c) => cls.includes(c)));
       }
-      // The blocks of a record as the feed draws them: { kind, text } each, text bounded
-      // as the entry shows it. One block = one possible hit.
-      // plain(source) → the text the feed shows for a block it draws as Markdown (the page
-      // passes marked + htmlText); without it the source is searched.
-      function rowSearchParts(r, idx, plain = null) {
+      // The blocks of a record as the feed draws them. One block = one possible hit
+      // (search) or one piece of the exported Markdown.
+      //   Block = { kind, text, human, md, summary, body, lang }
+      //   text    the searchable text: summary and body joined, bounded as the entry shows it
+      //   summary the block's heading line (plain text) or null; body the rest
+      //   md      the body is Markdown (prose, thinking); lang "diff" | "json" for code bodies
+      // full: false (search) — bounded as the feed shows it, and plain(source) → the text the
+      //   feed shows for a block drawn as Markdown (the page passes marked + htmlText);
+      //   without plain the source is searched.
+      // full: true (export) — nothing cut, Markdown kept as written, plain is not applied.
+      function rowBlocks(r, idx, { full = false, plain = null } = {}) {
         const out = [];
         const bound = (text, max, md) => {
           const t = toStr(text);
+          if (full) return t;
           const cut = t.length > max ? safeSlice(t, max) : t;
           return md && plain && cut ? plain(cut) : cut;
         };
         // human: the human wrote it ("only mine") — not the parent's task, not a command
-        const add = (kind, text, max, human = false, md = false) => {
+        // parts: { summary, body, lang, md } when the block has a heading apart from the body
+        const add = (kind, text, max, human = false, md = false, parts = {}) => {
           const t = bound(text, max, md);
-          if (t) out.push({ kind, text: t, human });
+          if (!t) return;
+          const isMd = parts.md ?? md;
+          out.push({
+            kind,
+            text: t,
+            human,
+            md: isMd && (full || !plain), // plain() turned the source into shown text
+            summary: parts.summary ?? null,
+            body: parts.body ?? t,
+            lang: parts.lang ?? "",
+          });
         };
         const spec = (s) => {
           if (!s || s.hide) return;
@@ -2185,8 +2203,15 @@
           const max = s.prose ? MAX_PROSE : MAX_SVC;
           // only the body is Markdown; the summary line is plain text, and a block drawn
           // as prose (specEntry) shows no summary line at all
-          if (md) add(kind, joinDot(!s.prose && s.summary, bound(body, max, true)), Infinity, human);
-          else add(kind, joinDot(s.summary, body), max, human);
+          if (md) {
+            const shown = bound(body, max, true);
+            const summary = !s.prose && s.summary ? toStr(s.summary) : null;
+            add(kind, joinDot(summary, shown), Infinity, human, false, { summary, body: shown, md: true });
+          } else {
+            const summary = s.summary ? toStr(s.summary) : null;
+            const lang = s.body?.json != null ? "json" : "";
+            add(kind, joinDot(s.summary, body), max, human, false, { summary, body: bound(body, max, false), lang });
+          }
         };
         if (r?.type === "user") {
           const plan = planUserRecord(r, idx);
@@ -2198,10 +2223,14 @@
               const text = typeof c === "string" ? c : arr(c).filter((x) => x != null).map((x) => blockText(x, toStr)).join("\n");
               const p = b.is_error ? null : patchView(tur);
               const kind = "tool-result" + (b.is_error ? " error" : "");
-              if (p) add(kind, `${p.lines.map((l) => l.s).join("\n").slice(0, MAX_SVC)}\n${safeSlice(text, 100)}`, MAX_SVC + 101);
-              else add(kind, text, MAX_SVC);
+              if (p) {
+                const diff = p.lines.map((l) => l.s).join("\n");
+                const summary = joinDot("📝 diff", p.file, `+${p.add} −${p.del}`);
+                if (full) add(kind, `${diff}\n${text}`, Infinity, false, false, { summary, body: diff, lang: "diff" });
+                else add(kind, `${diff.slice(0, MAX_SVC)}\n${safeSlice(text, 100)}`, MAX_SVC + 101, false, false, { summary, body: bound(diff, MAX_SVC), lang: "diff" });
+              } else add(kind, text, MAX_SVC);
             } else if (it.type === "images") add(it.meta ? "meta" : "user", it.blocks.map((b) => imageInfo(b).label).join("\n"), MAX_SVC, !it.meta);
-            else if (it.type === "unknown") add("ui", toStr(it.block), MAX_SVC);
+            else if (it.type === "unknown") add("ui", toStr(it.block), MAX_SVC, false, false, { lang: "json" });
             else if (!it.spec) add("user", it.text, MAX_PROSE, true, true);
             else if (it.spec.legacy === "meta") add("meta", it.text, MAX_SVC, false, true);
             else if (it.spec.legacy === "task") add("task-note", it.text, MAX_SVC, false, true);
@@ -2219,14 +2248,18 @@
                 // the card header shows the first two arguments raw; its body, the JSON
                 const i = b.input && typeof b.input === "object" ? b.input : {};
                 const hint = taskHint(b, idx) ?? Object.entries(i).slice(0, 2).map(([k, v]) => `${k}=${safeSlice(toStr(v), 40)}`).join(" · ");
-                add("tool-use", `${friendlyToolName(b.name)} · ${hint}\n${safeSlice(toStr(b.input), MAX_SVC)}`, MAX_SVC * 2);
+                const summary = `${friendlyToolName(b.name)} · ${hint}`;
+                const body = full ? toStr(b.input) : safeSlice(toStr(b.input), MAX_SVC);
+                add("tool-use", `${summary}\n${body}`, MAX_SVC * 2, false, false, { summary, body, lang: "json" });
               }
             } else if (it.type === "fallback") add("system", it.summary, MAX_SVC);
-            else add("ui", toStr(it.block), MAX_SVC);
+            else add("ui", toStr(it.block), MAX_SVC, false, false, { lang: "json" });
           }
         } else if (r && typeof r === "object") spec(describeRecord(r, idx));
         return out;
       }
+      // What search reads of a block: kind, text, human.
+      const rowSearchParts = (r, idx, plain = null) => rowBlocks(r, idx, { plain }).map(({ kind, text, human }) => ({ kind, text, human }));
 
       // Background subagents (async_launched) report their totals in the finish
       // notification: <usage> as tags or "key: N" lines, subagent_ or total_tokens.

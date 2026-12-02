@@ -3,6 +3,7 @@
 !demo.jsonl
 !package.json
 !test/fixtures/golden.json
+!test/fixtures/search-parts.json
 
 dist/
 node_modules/
