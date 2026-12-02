@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -58,8 +58,12 @@ test("the notes carry the English section and every translation, with no placeho
 
 test("a missing translation stops the release", () => {
   const empty = mkdtempSync(join(tmpdir(), "notes-"));
-  assert.throws(
-    () => execFileSync(process.execPath, ["scripts/release-notes.mjs", `v${version}`], { cwd: root, stdio: "pipe", env: { ...process.env, RELEASE_NOTES_DIR: empty } }),
-    (e) => new RegExp(`release-notes/v${version.replaceAll(".", "\\.")}/ru\\.md is missing`).test(String(e.stderr)),
-  );
+  try {
+    assert.throws(
+      () => execFileSync(process.execPath, ["scripts/release-notes.mjs", `v${version}`], { cwd: root, stdio: "pipe", env: { ...process.env, RELEASE_NOTES_DIR: empty } }),
+      (e) => new RegExp(`release-notes/v${version.replaceAll(".", "\\.")}/ru\\.md is missing`).test(String(e.stderr)),
+    );
+  } finally {
+    rmdirSync(empty);
+  }
 });
