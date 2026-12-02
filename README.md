@@ -9,7 +9,7 @@
 
 # Claude Code Transcript Viewer
 
-**A Claude Code transcript viewer in one HTML file.** Open a session from `~/.claude/projects/` and read it as a clean, searchable feed: your messages, Claude's replies, thinking, tool calls with their diffs, subagent reports. Export it to Markdown — for your archive or for another AI — with keys and passwords replaced. Nothing to install, no server, works offline and from `file://`; your transcripts never leave your machine.
+Open a Claude Code session from `~/.claude/projects/` to read and search your messages, Claude’s replies and thinking, tool calls, file changes and subagent reports. You can export the session as Markdown for your archive or another AI, with detected keys and passwords replaced. The viewer is a single HTML file. It runs offline from `file://` without installation or a server. Your transcripts stay on your machine.
 
 <p align="center">
   <a href="https://hitmman55.github.io/claude-code-transcript-viewer/">
@@ -35,20 +35,20 @@ Reads the transcript format up to Claude Code 2.1.333 · [How it compares with o
 
 ## Why
 
-Claude Code writes every session to `~/.claude/projects/<project>/<session-uuid>.jsonl` — one line per record (user message, model reply, thinking, tool_use, tool_result, attachment, etc.). The raw file is unreadable; built-in commands like `/resume` and `/export` reopen or dump a conversation, but don't let you inspect an old transcript with its tool calls and service records.
+Claude Code saves each session to `~/.claude/projects/<project>/<session-uuid>.jsonl`. Each line holds one record, such as a user message, a model reply, a thinking block, a tool call (tool_use), its result (tool_result) or an attachment. These files are hard to read by hand. The built-in `/resume` and `/export` commands reopen or export the conversation, but neither gives you a way to inspect its tool calls and service records.
 
-This viewer turns such a `.jsonl` into a readable feed with color-coded roles, collapsible service blocks (thinking / tools / results), and filters.
+Open the `.jsonl` in the viewer to see each role in a different color. You can filter the feed and expand or collapse thinking, tool calls and results.
 
 ## How it differs
 
-- **Nothing to install, nothing listening.** One HTML file: no server, no open port, no automatic network requests.
-- **Reads the format in depth.** Subagent reports, compactions, queued messages, declined tool calls, images and the records Claude Code adds with each version — each is labelled for what it is, and a record type it doesn't know yet stays in the feed (under the UI state filter) and is flagged in the stats line, never dropped.
-- **Honest about who said what.** Command wrappers, hook output and machine notifications are not counted or shown as your messages.
-- **Not only Latin script.** Six UI languages, RTL for Arabic; the feed shows any language as written.
+- The HTML file runs without installation. It starts no server, opens no port and makes no automatic network requests.
+- The feed labels subagent reports, context compactions, queued messages, declined tool calls and images. When a Claude Code update introduces an unfamiliar record type, the stats line flags it and the UI state filter lets you read it.
+- The viewer keeps command wrappers, hook output and automated notifications separate from your messages in both the feed and the counts.
+- The interface comes in six languages, with a right-to-left layout for Arabic. Messages in any language keep their original script.
 
 ## Alternatives
 
-Several good tools read the same files. From their READMEs and documentation, as of December 2026:
+These tools read the same files. The comparison follows their READMEs and documentation as of December 2026.
 
 |  | Install | How it runs | All sessions, search across them | Live updates | Export | Hides secrets on export | UI languages |
 |---|---|---|---|---|---|---|---|
@@ -59,9 +59,9 @@ Several good tools read the same files. From their READMEs and documentation, as
 | [claude-code-transcripts](https://github.com/simonw/claude-code-transcripts) | `uvx` (Python) | command line → HTML pages, Gist | list of sessions, archive of all | not stated | HTML, Gist | not stated | not stated |
 | `claude --resume`, `/export` | built in | inside Claude Code | session picker across projects | — | plain text | not stated | — |
 
-**Where they are stronger:** browsing and searching every session at once (claude-code-log, claude-history, Omnilogue), live updates, coding assistants other than Claude Code (Omnilogue, claude-history; claude-code-log experimentally), and continuing a session rather than only reading it (`--resume`, claude-history, Omnilogue, claude-code-log's terminal UI).
+To browse and search all sessions together, see claude-code-log, claude-history or Omnilogue. Omnilogue and claude-code-log can update the view live. Omnilogue and claude-history support other coding assistants, and claude-code-log has experimental support. You can continue a session with `--resume`, claude-history, Omnilogue or the terminal UI in claude-code-log.
 
-**Where this one fits:** a machine where you can't or won't install anything; one file or a link that opens on any computer; reading one session closely — every record labelled for what it is, unknown record types kept; and handing a session to another AI as Markdown with keys replaced.
+This viewer suits a computer where you can’t or don’t want to install software. A file or link opens on any computer. You can inspect a single session record by record, including unfamiliar types, or pass it to another AI as Markdown with detected keys replaced.
 
 ## What it shows
 
@@ -72,13 +72,13 @@ Several good tools read the same files. From their READMEs and documentation, as
 - **tool_result** (cyan / red for errors) — tool responses
 - **meta / task-note** (yellow) — system injections and `<task-notification>` from subagents
 - **question → answer** — an `AskUserQuestion` call and the human's answer in one card
-- **subagent report** (`↩ report`) — a subagent's final report, labelled with its task; when a background subagent finishes you see tokens · time · tool calls
+- **subagent report** (`↩ report`) names the task and shows the final report. When a background subagent finishes, you can see its token count, elapsed time and number of tool calls.
 - **hooks** — hook runs and hook errors (own filter, off by default)
 - **compaction** — a divider with the token drop; the compaction summary is collapsed
 - **images** — screenshots and PDF pages stored in the transcript, drawn when you open their block
-- **system / attachment / ui-state** — service records (hidden by default); a value the CLI rewrites every turn (session title, permission mode) is shown only when it changes
+- **system / attachment / ui-state** covers service records, hidden by default. Values the CLI writes on every turn, such as the session title and permission mode, appear only when they change.
 
-Each block is a separate row with a colored left bar. No messenger bubbles: this is a log, not a chat.
+Each row has a colored bar on the left to mark its role. The layout follows a log, without chat bubbles.
 
 <p align="center">
   <img src="screenshot.png" alt="Screenshot" width="900" />
@@ -86,15 +86,11 @@ Each block is a separate row with a colored left bar. No messenger bubbles: this
 
 ## How to open
 
-Pick whichever fits you:
+- Download the standalone HTML file from the [latest release](https://github.com/hitmman55/claude-code-transcript-viewer/releases/latest) and double-click it. This is the simplest option and works offline whenever you need it.
+- To edit the code, clone the repository. Keep `index.html` and the `lib/` folder together.
+- To use the hosted page without downloading the HTML yourself, open <https://hitmman55.github.io/claude-code-transcript-viewer/>.
 
-**A. Single-file download** — easiest. Grab the standalone HTML from the [latest release](https://github.com/hitmman55/claude-code-transcript-viewer/releases/latest), double-click it. One file, works offline forever.
-
-**B. Clone the repo** — if you want to hack on it. You need `index.html` + the `lib/` folder.
-
-**C. Live online** — just use <https://hitmman55.github.io/claude-code-transcript-viewer/>. Nothing to download.
-
-Once open, click the file picker (or drag-drop, or use the "Try with example" button) and pick a `.jsonl` transcript.
+Select a `.jsonl` transcript with the file picker or drop it onto the page. To explore the viewer without your own file, use “Try with example” on the hosted page.
 
 Claude Code transcripts live at:
 
@@ -102,54 +98,64 @@ Claude Code transcripts live at:
 ~/.claude/projects/<project-slug>/<session-uuid>.jsonl
 ```
 
-where `<project-slug>` is your working directory with every character other than a letter or digit replaced by `-`. Example: `/home/user/my_proj` → `-home-user-my-proj`.
+To form `<project-slug>`, Claude Code takes the path to your working directory and replaces each character other than a letter or digit with `-`. For example, `/home/user/my_proj` becomes `-home-user-my-proj`.
 
 ### Claude Code runs on a server
 
-Often Claude Code works on a remote Linux machine while you read on a Mac or a Windows laptop. The browser can't reach the server by itself — bring the files over in one of two ways:
+If Claude Code runs on a remote Linux server and you read transcripts on a Mac or Windows laptop, the browser needs a local path to the files. There are two ways to get one.
 
-- **Mount the server as a drive** — SFTP clients such as RaiDrive or SSHFS-Win (Windows), Mountain Duck (Mac, Windows) or `sshfs` (Mac, Linux). Then open a transcript from that drive as from a local folder.
-- **Copy the transcripts** — on Mac or Linux `rsync -a user@host:~/.claude/projects/ ~/claude-projects/` (repeat it to fetch only what changed); on Windows `scp -r user@host:~/.claude/projects/<project-slug> .` or the file panel of your SSH client (Termius, WinSCP). A copy can be read with no connection at all.
+- Mount the server as a drive over SFTP. Options include RaiDrive or SSHFS-Win on Windows, Mountain Duck on Mac or Windows, and `sshfs` on Mac or Linux. Open the transcript from the mounted drive as you would from a local folder.
+- Copy the files. On Mac or Linux, run `rsync -a user@host:~/.claude/projects/ ~/claude-projects/`. Run it again to fetch just the changes. On Windows, use `scp -r user@host:~/.claude/projects/<project-slug> .` or the file panel in an SSH client such as Termius or WinSCP. You can read the copy while disconnected.
 
 ## Features
 
 ### Ways to load a file
 
-- **File picker** — click "Choose file" and pick a `.jsonl`.
-- **Drag and drop** — drop a file anywhere on the page. A dashed outline signals the drop zone. Folder drops and non-file drags are rejected cleanly.
-- **Try with example** — on the empty state (when hosted online) there's a button that loads a bundled `demo.jsonl` showcasing the main entry types.
+- Select a `.jsonl` file with the browser’s file picker.
+- Drop a file anywhere on the page. A dashed outline marks the drop zone. The viewer rejects folders and items that aren’t files.
+- On the hosted page, the empty screen has a “Try with example” button. It loads the bundled `demo.jsonl`, which shows the main record types.
 
 ### Reading comfort
 
-- **Reader mode** — a header toggle that keeps only what people and Claude said: your messages (including `/compact` with its arguments), Claude's text replies, question → answer cards, subagent reports and compaction dividers. No thinking, no tool calls, no service records. Good for skimming or sharing a clean view.
-- **Search in the session** — the box in the header (`/` jumps to it): words in any order, `"a phrase"` in quotes, any script; Enter / Shift+Enter go from one hit to the next — or `n` / `N` with the cursor outside the box — drawing the feed up to it if it isn't loaded yet; Esc clears the search. "only mine" searches only your messages. Only what the filters show is found, and a block as far as the feed shows it: 20 000 characters of a message, 5 000 of a service block such as a tool result.
-- **Tool runs** — turn the Tools filter off and each run of tool calls between two messages leaves one line: `🔧 6 · Read ×3 · Bash ×2 · Grep`. Tools on — every call; reader mode — none.
-- **Copy per message** — `📋` button in each entry header. Copies the entry's text to the clipboard, with a checkmark confirmation for 1.2 s. Uses `navigator.clipboard.writeText` with a `document.execCommand` fallback for `file://` contexts.
-- **Honest stats line** — human messages and model replies are counted by the same rules as the feed (tool output, command wrappers and notifications are not your messages); duplicates after `--resume` are merged; API request logs are skipped (CLI 2.1.300+). Token totals of the transcript: `tokens ↑in ↓out`, each API message counted once (input includes cache reads and writes; subagents keep their own transcripts). Broken lines are counted, and so are records hidden on purpose — `hidden N`, hover for the kinds (repeats of a value such as the title, delivered queue items, empty reminders, the echo of `/compact`, service records with nothing to read). `? N new record types` flags record types and content blocks this version doesn't know yet — hover for the list; those records are still in the feed, as JSON, under the UI state filter.
-- **Resume command** — `📋 claude --resume` next to the stats line copies `cd '<project dir>' && claude --resume <session id>`, ready to paste. Not shown for a subagent transcript, nor when the path or id holds characters a shell could misread.
-- **Diffs** — the result of an `Edit` or `Write` shows the change as a colored diff, taken from the patch Claude Code stores with the result, with `+N −M` in its header.
-- **Task cards** — `TaskCreate` / `TaskUpdate` read as `#7 → completed · subject`; the subject is taken from the latest creation of a task with that number (numbers start over within a session).
-- **Friendly tool names** — known tools are labelled with icons (e.g. `📖 Read file`, `🖥️ Shell`, `📝 Edit file`). Unknown / MCP tools fall back to `🔧 {raw_name}`.
-- **Auto theme** — the viewer follows your system's `prefers-color-scheme` by default. Click the sun/moon button to pin a choice; pinned choice persists across sessions.
-- **Six UI languages** — English, Русский, Español, Français, 中文, العربية. Arabic switches to RTL. Picker in the header, preference saved. Switching keeps your place: the records already loaded, the blocks you opened, the entry at the top of the screen.
+Turn on **Reader mode** in the header to skim or share a conversation. It keeps your messages (including `/compact` and its arguments), Claude’s text replies, question-and-answer cards, subagent reports and compaction dividers. It hides thinking, tool calls and service records.
+
+Press `/` to search the session. Enter words in any order or put an exact phrase in quotes (`"a phrase"`). Search works in any script. Enter moves to the next match and Shift+Enter to the previous one. Outside the box, use `n` and `N`. The viewer loads the feed up to the match if needed. Esc clears the search. Select “only mine” to search your messages. Search covers what the filters show, up to 20 000 characters per message or 5 000 per service block, including tool results.
+
+With the Tools filter on, you see each tool call. Turn it off to see one line for a run of calls between messages, such as `🔧 6 · Read ×3 · Bash ×2 · Grep`. Reader mode hides that line too.
+
+Use `📋` in an entry’s header to copy its visible text. A checkmark appears for 1.2 s. The viewer uses `navigator.clipboard.writeText` with `document.execCommand` as a fallback for `file://`.
+
+The stats line uses the same rules as the feed to count your messages and Claude’s replies. It excludes tool output, command wrappers and notifications from your count, merges duplicates after `--resume` and skips API request logs (CLI 2.1.300+). The transcript totals (`tokens ↑in ↓out`) count each API message once. Input includes cache reads and writes. Subagents have their own transcripts.
+
+The viewer also counts broken lines and deliberately hidden records. Hover over `hidden N` to see the kinds it hid, including repeated values such as the title, delivered queue items, empty reminders, the echo of `/compact` and service records with no readable content. Hover over `? N new record types` for a list of unfamiliar record types and content blocks. The UI state filter shows those records as JSON.
+
+- Next to the stats, `📋 claude --resume` copies `cd '<project dir>' && claude --resume <session id>` for you to paste. The button is hidden for subagent transcripts and for paths or IDs containing characters the shell could misread.
+- Results from `Edit` and `Write` show a colored diff from the patch Claude Code saved with the result. The header shows `+N −M`.
+- Cards for `TaskCreate` and `TaskUpdate` read like `#7 → completed · subject`. Since task numbers can restart within a session, the viewer uses the subject from the most recent creation of a task with that number.
+- Known tools have icons and names such as `📖 Read file`, `🖥️ Shell` and `📝 Edit file`. Unknown tools and MCP tools use `🔧 {raw_name}`.
+- The theme follows the system’s `prefers-color-scheme` by default. Click the sun or moon to choose a theme and keep it across sessions.
+- Choose English, Русский, Español, Français, 中文 or العربية in the header. Arabic uses a right-to-left layout. The viewer remembers your language. Switching keeps the loaded records, expanded blocks and entry at the top of the screen.
 
 ### Export to Markdown
 
-- **⬇ Export** — a header button next to `📋 claude --resume`, shown while a session is open. It opens a dialog with the same checkboxes as above the feed — the same six, labelled the same way — plus Reader mode. They start as the feed has them; changing them in the dialog leaves the feed alone.
-- **What the file holds** — a header (project, branch, dates, session id, the resume command, which kinds of records are included, "records: N of M", anything left out while reading, records that could not be exported), then the conversation. Text is exported in full, without the display caps above. Your messages and Claude's replies stay Markdown; thinking, tool calls and results are folded into collapsible `<details>` blocks, tool output and JSON sit in code blocks; images are a caption, not embedded. Labels are in the interface language. A record type the viewer doesn't know yet goes in as raw JSON when its filter is on.
-- **Keys and passwords** — the dialog shows "Records to export: N of M · ≈tokens · size" and counts the spots that look like a key or a password (known key formats, `token=` / `password=` with a long value); "show" lists them, masked. "Replace them with [redacted]" is on by default and applies to both **Download .md** and **Copy**. This is a heuristic: it can flag harmless text and can miss an unusual secret — read the file before you share it.
-- **Nothing is sent anywhere** — the file is built in the page; **Download .md** saves it locally (works from `file://`), **Copy** puts it on the clipboard.
+While a session is open, click **⬇ Export** beside `📋 claude --resume`. The dialog starts with the same six filter checkboxes, labels and settings as the feed, plus Reader mode. Changes in the dialog apply only to the export.
+
+The file starts with the project, branch, dates, session ID and resume command. The header lists the included record types, “records: N of M”, omissions during reading and any records that failed to export. The conversation follows in full, including text cut short on screen. Your messages and Claude’s replies retain their Markdown. Thinking, tool calls and results go in collapsible `<details>` blocks. Tool output and JSON use code blocks. Images get captions only. Labels follow the interface language. Unknown record types appear as raw JSON if their filter is on.
+
+“Records to export: N of M” is followed by the estimated token count and file size. The dialog counts possible keys and passwords using known key formats and patterns such as `token=` or `password=` followed by a long value. Click “show” for a masked list. “Replace them with [redacted]” is on by default for both “Download .md” and “Copy”. Review the file before sharing it. These patterns can flag harmless text or miss an unusual secret.
+
+The page builds the file locally. “Download .md” saves it to disk, including from `file://`. “Copy” puts it on the clipboard.
 
 ### Performance & safety
 
-- **Streaming parse** — `.jsonl` is read via `file.stream()` + `TextDecoderStream`, not loaded as a single string.
-- **Native virtualization** — `content-visibility: auto` on each record: the browser skips layout and paint for off-screen entries. Scales to thousands of records.
-- **Chunked rendering** — 500 records per chunk, "Load more" button for the rest.
-- **Filters** — six checkboxes (thinking / tools / results / system / hooks / ui-state), toggle categories via a single CSS class on the container (no re-render).
-- **XSS-safe rendering** — every text block is HTML-escaped _before_ markdown parsing. No raw HTML from the transcript ever reaches the DOM, so no DOM sanitizer is needed at runtime. Markdown images are neutralized (shown as inert text, never fetched). Links are restricted to `http(s)` and opened with `rel="noopener noreferrer nofollow"`.
-- **Size caps** — prose blocks truncated at 20 000 characters, service blocks at 5 000. The `📋` button copies what is shown, within these caps, so a click never ships megabytes of text; the full text is reached only on demand, through `⤢`.
-- **⤢ Open in full** — an entry cut for display gets a `⤢` button: the whole text opens in a panel over the feed (plain text / markdown / raw JSON of the record), with "Copy all" and "Save file". The feed itself never changes height.
-- **`.json` fallback** — if the file isn't JSONL but a plain JSON array/object, it's parsed as a list of records.
+- The viewer reads `.jsonl` as a stream with `file.stream()` and `TextDecoderStream`, without building one large string.
+- Each record uses `content-visibility: auto` so the browser can skip layout and painting for off-screen entries in feeds with thousands of records.
+- The feed loads up to 500 records at a time. “Load more N (M remaining)” loads the next batch.
+- The six checkboxes (Thinking, Tools, Results, System / meta, Hooks and UI state) each switch a CSS class on the container. Changing a filter doesn’t re-render the feed.
+- The viewer escapes HTML in each text block before parsing Markdown. Raw transcript HTML never reaches the DOM, so there’s no runtime DOM sanitizer. Markdown images display as text and are never fetched. Links are limited to `http(s)` and open with `rel="noopener noreferrer nofollow"`.
+- The feed shows up to 20 000 characters of prose or 5 000 of a service block. The `📋` button copies only the visible text, keeping megabytes of output off the clipboard on an ordinary click. Use `⤢` to request the full entry.
+- On a truncated entry, `⤢` (“Open in full”) opens a panel over the feed without changing its height. Choose plain text, Markdown or the record’s raw JSON, then use “Copy all” or “Save file”.
+- The viewer can also read a `.json` file containing a plain JSON array or object as a list of records.
 
 ## Browser requirements
 
@@ -161,39 +167,39 @@ Often Claude Code works on a remote Linux machine while you read on a Mac or a W
 
 ## Dependencies
 
-Only one, vendored locally in `lib/`:
+The repository includes its only dependency in `lib/`.
 
-- [marked](https://github.com/markedjs/marked) — markdown → HTML (~35 KB)
+- [marked](https://github.com/markedjs/marked) converts Markdown to HTML (~35 KB).
 
-No CDN, no network, no Subresource Integrity dance. Clone and run.
+You can run the cloned repository offline. There’s no CDN dependency or need for Subresource Integrity checks.
 
 ## What's personal in a transcript
 
-A transcript holds much more than the conversation. Before you share a `.jsonl` file — or a screenshot of the viewer — know what's in it:
+Before sharing a `.jsonl` transcript or a screenshot of the viewer, check what it reveals.
 
-- every message, thinking block and tool output, including file contents and command output, which may contain keys, tokens or passwords;
-- absolute paths, your user name, the working directory and the git branch, repeated on every record;
-- your account email, the full system prompt and the text of your `CLAUDE.md` files — these records are hidden by default (system / ui-state filters), their one-line summary shows only counts, and opening one shows its content;
-- images: screenshots and pages of PDF files read during the session;
-- full API request logs (`api-request*` lines, CLI 2.1.300+; up to half the file) — the viewer skips them, but they are in the file.
+- The transcript contains every message, thinking block and tool result. File contents and command output can contain keys, tokens or passwords.
+- Every record repeats absolute paths, your user name, the working directory and the Git branch.
+- Records can contain your account email, the full system prompt and the text of your `CLAUDE.md` files. The System / meta and UI state filters hide these records by default. The one-line summary shows only counts. Expanding it reveals the contents.
+- Stored images include screenshots and pages from PDFs read during the session.
+- Full API request logs (`api-request*` lines, CLI 2.1.300+) can take up half the file. The viewer skips them when reading, but sharing the file includes them.
 
-Outputs too large for the transcript are not in it: Claude Code keeps them in `<session>/tool-results/` next to the file, and the viewer shows only a ~2 KB preview with the path.
+Claude Code saves oversized output separately in `<session>/tool-results/` next to the transcript. The viewer shows a ~2 KB preview and the path.
 
 ## Privacy
 
-Everything runs locally in your browser. The viewer itself makes **no automatic network requests** — no CDN, no analytics, no remote fonts. Markdown images embedded in transcripts are neutralized: shown as inert text with their URL visible, but never fetched. External links (`http(s)` only) open in a new tab only when you click them, with `rel="noopener noreferrer nofollow"`. Your transcripts stay on your machine. Images stored inside a transcript (base64) are drawn from the file itself, still with no network request.
+Transcripts stay in your browser on your machine. The viewer makes **no automatic network requests** and uses no CDN, analytics or remote fonts. It displays the URL of a Markdown image as plain text without fetching the image. It reads embedded base64 images directly from the transcript. External links (`http(s)` only) open in a new tab when you click them, with `rel="noopener noreferrer nofollow"`.
 
 ## Known limits
 
-- The file is read as a stream, but all its records stay in memory. Measured in Chromium: 200 MB (30 000 records) opens in ~3 s and takes ~170 MB of memory; API request logs, skipped while reading, don't count. Reading such a file to the end is heavier: loading every chunk (12 000 entries) takes ~40 s and ~1 GB of browser memory, and each later chunk draws slower. A feed that draws only what is on screen, and files of several GB, are not implemented yet.
-- Export is Markdown only and always of the whole session: no choice of a part of the conversation, no full subagent transcripts inside the file (their reports stay where the feed shows them). A single entry can be saved through `⤢` → Save file.
-- No syntax highlighting in code blocks (intentional — kept dependencies minimal).
-- A message you edited and resent appears twice — conversation branches are not drawn as a tree yet.
-- Badges of service records show the raw record type (e.g. `hook_success`), untranslated — that way new record types need no translation.
+- The viewer reads the file as a stream and keeps its records in memory. In Chromium, a 200 MB file (30 000 records) opened in ~3 s and used ~170 MB of memory, excluding API request logs skipped during reading. Loading every chunk (12 000 entries) took ~40 s and ~1 GB of browser memory. Each successive chunk took longer to draw. The viewer doesn’t yet limit rendering to visible entries or support files of several GB.
+- Markdown is the only export format. Each export covers the whole session with the selected filters. You can’t choose a stretch of conversation. Subagent reports appear in place, but the file doesn’t include their full transcripts. To save one entry, open `⤢` and choose “Save file”.
+- Code blocks omit syntax highlighting to keep dependencies small.
+- Editing and resending a message leaves both copies visible. The viewer doesn’t yet draw conversation branches as a tree.
+- Service records show their original type names, such as `hook_success`, so new types don’t need translated badges.
 
 ## Development
 
-All code lives in one HTML file. Edit it directly — styles in `<style>`, logic in `<script>`, translations in the `I18N` object near the top of the script.
+All viewer code is in the HTML file. Edit it directly. Styles are in `<style>`, logic in `<script>` and translations in the `I18N` object near the top of the script.
 
 Check syntax and run the tests without a browser (nothing to install):
 
@@ -202,10 +208,10 @@ node scripts/check-syntax.mjs  # syntax of the inline script
 node --test test/*.test.mjs    # unit tests
 ```
 
-The DOM-free parts — record triage and the rule tables that decide how each record type is shown — sit in the `triage` and `rules` sections of the script, each between `// ===== <name> =====` and `// ===== end <name> =====`; the tests cut them out of `index.html` and run them under Node. Supporting a new record type is usually one entry in a rule table.
+The `triage` and `rules` sections classify records and define how to display each type. Both run without the DOM. The markers `// ===== <name> =====` and `// ===== end <name> =====` delimit each section so the tests can extract it from `index.html` and run it under Node. Supporting another record type usually takes one new rule table entry.
 
-Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed. The release notes are the version's section of `CHANGELOG.md`, followed by the same in every other UI language: `release-notes/v<version>/<lang>.md` for `ru`, `es`, `fr`, `zh`, `ar` (the same bullets as the CHANGELOG, interface labels as that language's UI shows them) plus the shared `release-notes/footer/<lang>.md`. If a translation is missing, the release fails. Run `node --test test/*.test.mjs` before you tag: it catches a missing translation for the newest CHANGELOG version, while the workflow runs the same tests only after the tag is pushed.
+Pushing a `v*` tag triggers the release build in `.github/workflows/release.yml`. The notes start with the version’s section in `CHANGELOG.md`. Each other interface language has a `release-notes/v<version>/<lang>.md` file (`ru`, `es`, `fr`, `zh`, `ar`) with the same points and that language’s interface labels. Each translation includes the shared footer from `release-notes/footer/<lang>.md`. A missing translation fails the release. Run `node --test test/*.test.mjs` before tagging to catch missing translations for the newest CHANGELOG version. The workflow runs those tests after the tag is pushed.
 
 ## License
 
-[Unlicense](LICENSE) — public domain. Use it however you want, no attribution required.
+[Unlicense](LICENSE) places the project in the public domain. Use it however you like, without attribution.
