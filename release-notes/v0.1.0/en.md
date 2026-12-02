@@ -18,7 +18,7 @@ That's it. Everything else is vanilla HTML / CSS / JS. Total file weight: ~76 KB
 - 🔧 **Friendly tool names** — `📝 Edit file`, `🖥️ Shell`, `📖 Read file`…
 - 🎨 **Auto light/dark theme** from your OS, with manual override
 - 🌐 **Six UI languages** — English, Русский, Español, Français, 中文, العربية (RTL for Arabic)
-- 🔒 **Zero network requests** — Markdown images neutralized, external links sandboxed
+- 🔒 **Zero network requests** — Markdown images neutralized, external links open only on click
 - ⚡ **Virtualized rendering** — handles transcripts with 10 000+ records
 - 🎁 **Try-with-example** button right in the empty state if you don't have a JSONL handy
 
@@ -32,7 +32,7 @@ The viewer makes zero automatic network requests. Your transcripts stay on your 
 ~/.claude/projects/<project-slug>/<session-uuid>.jsonl
 ```
 
-where `<project-slug>` is your working directory with `/` replaced by `-`.
+where `<project-slug>` is your working directory with every character other than a letter or digit replaced by `-`.
 
 Full docs: [README](https://github.com/hitmman55/claude-code-chat-viewer#claude-code-chat-viewer) · Live demo: <https://hitmman55.github.io/claude-code-chat-viewer/>
 
