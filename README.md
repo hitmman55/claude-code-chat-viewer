@@ -7,15 +7,15 @@
   <a href="README.ar.md">العربية</a>
 </p>
 
-# Claude Code Chat Viewer
+# Claude Code Transcript Viewer
 
 **A Claude Code transcript viewer in one HTML file.** Open a session from `~/.claude/projects/` and read it as a clean, searchable feed: your messages, Claude's replies, thinking, tool calls with their diffs, subagent reports. Export it to Markdown — for your archive or for another AI — with keys and passwords replaced. Nothing to install, no server, works offline and from `file://`; your transcripts never leave your machine.
 
 <p align="center">
-  <a href="https://hitmman55.github.io/claude-code-chat-viewer/">
+  <a href="https://hitmman55.github.io/claude-code-transcript-viewer/">
     <img src="https://img.shields.io/badge/▶-LIVE%20DEMO-2ea043?style=for-the-badge" alt="Live demo" />
   </a>
-  <a href="https://github.com/hitmman55/claude-code-chat-viewer/releases/latest">
+  <a href="https://github.com/hitmman55/claude-code-transcript-viewer/releases/latest">
     <img src="https://img.shields.io/badge/%E2%AC%87-DOWNLOAD%20HTML-1f6feb?style=for-the-badge" alt="Download the single HTML file" />
   </a>
 </p>
@@ -88,11 +88,11 @@ Each block is a separate row with a colored left bar. No messenger bubbles: this
 
 Pick whichever fits you:
 
-**A. Single-file download** — easiest. Grab the standalone HTML from the [latest release](https://github.com/hitmman55/claude-code-chat-viewer/releases/latest), double-click it. One file, works offline forever.
+**A. Single-file download** — easiest. Grab the standalone HTML from the [latest release](https://github.com/hitmman55/claude-code-transcript-viewer/releases/latest), double-click it. One file, works offline forever.
 
 **B. Clone the repo** — if you want to hack on it. You need `index.html` + the `lib/` folder.
 
-**C. Live online** — just use <https://hitmman55.github.io/claude-code-chat-viewer/>. Nothing to download.
+**C. Live online** — just use <https://hitmman55.github.io/claude-code-transcript-viewer/>. Nothing to download.
 
 Once open, click the file picker (or drag-drop, or use the "Try with example" button) and pick a `.jsonl` transcript.
 

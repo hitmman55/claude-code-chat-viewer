@@ -32,6 +32,6 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/claude-code-chat-viewer-*.html
+          files: dist/claude-code-transcript-viewer-*.html
           body_path: dist/notes.md
           generate_release_notes: true

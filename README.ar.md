@@ -9,15 +9,15 @@
 
 <div dir="rtl" lang="ar">
 
-# Claude Code Chat Viewer
+# Claude Code Transcript Viewer
 
 **عارض لسجلات جلسات Claude Code في ملف HTML واحد.** افتح جلسة من `~/.claude/projects/`‎ واقرأها شريطًا نظيفًا قابلًا للبحث: رسائلك، وردود Claude، والتفكير، واستدعاءات الأدوات مع الفروق (diff)، وتقارير الوكلاء الفرعيين. صدّرها إلى Markdown — للأرشفة أو لتسليمها إلى ذكاء اصطناعي آخر — مع استبدال المفاتيح وكلمات المرور. لا شيء للتثبيت، بلا خادم، يعمل دون اتصال ومن `file://`‎؛ ولا تغادر سجلاتك جهازك أبدًا.
 
 <p align="center">
-  <a href="https://hitmman55.github.io/claude-code-chat-viewer/">
+  <a href="https://hitmman55.github.io/claude-code-transcript-viewer/">
     <img src="https://img.shields.io/badge/▶-جرّبه%20أونلاين-2ea043?style=for-the-badge" alt="جرّبه أونلاين" />
   </a>
-  <a href="https://github.com/hitmman55/claude-code-chat-viewer/releases/latest">
+  <a href="https://github.com/hitmman55/claude-code-transcript-viewer/releases/latest">
     <img src="https://img.shields.io/badge/%E2%AC%87-%D8%AA%D9%86%D8%B2%D9%8A%D9%84%20HTML-1f6feb?style=for-the-badge" alt="تنزيل ملف HTML الواحد" />
   </a>
 </p>
@@ -90,11 +90,11 @@
 
 اختر ما يناسبك:
 
-**أ. تنزيل ملف واحد** — الأسهل. خذ HTML المستقل من [آخر إصدار](https://github.com/hitmman55/claude-code-chat-viewer/releases/latest)، واضغط عليه ضغطة مزدوجة. ملف واحد، يعمل دون اتصال للأبد.
+**أ. تنزيل ملف واحد** — الأسهل. خذ HTML المستقل من [آخر إصدار](https://github.com/hitmman55/claude-code-transcript-viewer/releases/latest)، واضغط عليه ضغطة مزدوجة. ملف واحد، يعمل دون اتصال للأبد.
 
 **ب. نسخ المستودع** — إذا أردت التعديل على الكود. تحتاج إلى `index.html` ومجلد `lib/`.
 
-**ج. استخدام العارض عبر الإنترنت** — افتح <https://hitmman55.github.io/claude-code-chat-viewer/>. لا شيء للتنزيل.
+**ج. استخدام العارض عبر الإنترنت** — افتح <https://hitmman55.github.io/claude-code-transcript-viewer/>. لا شيء للتنزيل.
 
 بعد الفتح، اضغط منتقي الملفات (أو اسحب ملفًا، أو استخدم زر «جرّب مثالاً») واختر سجلّ `.jsonl`.
 

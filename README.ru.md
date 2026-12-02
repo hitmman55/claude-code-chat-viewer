@@ -7,15 +7,15 @@
   <a href="README.ar.md">العربية</a>
 </p>
 
-# Claude Code Chat Viewer
+# Claude Code Transcript Viewer
 
 **Просмотрщик стенограмм Claude Code в одном HTML-файле.** Откройте сессию из `~/.claude/projects/` и читайте её как чистую ленту с поиском: ваши сообщения, ответы Claude, размышления, вызовы инструментов с показом правок, отчёты субагентов. Выгрузите её в Markdown — для архива или для другого ИИ — с заменой ключей и паролей. Ничего не нужно устанавливать, сервера нет, работает без сети и из `file://`; стенограммы не покидают ваш компьютер.
 
 <p align="center">
-  <a href="https://hitmman55.github.io/claude-code-chat-viewer/">
+  <a href="https://hitmman55.github.io/claude-code-transcript-viewer/">
     <img src="https://img.shields.io/badge/▶-ПОПРОБОВАТЬ%20ОНЛАЙН-2ea043?style=for-the-badge" alt="Попробовать онлайн" />
   </a>
-  <a href="https://github.com/hitmman55/claude-code-chat-viewer/releases/latest">
+  <a href="https://github.com/hitmman55/claude-code-transcript-viewer/releases/latest">
     <img src="https://img.shields.io/badge/%E2%AC%87-%D0%A1%D0%9A%D0%90%D0%A7%D0%90%D0%A2%D0%AC%20HTML-1f6feb?style=for-the-badge" alt="Скачать один HTML-файл" />
   </a>
 </p>
@@ -88,11 +88,11 @@ Claude Code пишет каждую сессию в `~/.claude/projects/<project
 
 Выбирай, что удобнее:
 
-**A. Скачать один файл** — самый простой путь. Возьми готовый HTML из [последнего релиза](https://github.com/hitmman55/claude-code-chat-viewer/releases/latest), двойной клик. Один файл, работает офлайн навсегда.
+**A. Скачать один файл** — самый простой путь. Возьми готовый HTML из [последнего релиза](https://github.com/hitmman55/claude-code-transcript-viewer/releases/latest), двойной клик. Один файл, работает офлайн навсегда.
 
 **B. Склонировать репо** — если хочешь ковырять код. Нужны `index.html` + папка `lib/`.
 
-**C. Открыть онлайн** — просто зайди на <https://hitmman55.github.io/claude-code-chat-viewer/>. Ничего качать не надо.
+**C. Открыть онлайн** — просто зайди на <https://hitmman55.github.io/claude-code-transcript-viewer/>. Ничего качать не надо.
 
 Когда страница откроется, нажми «Выбрать файл» (или перетащи файл, или жми «Открыть пример») и укажи файл стенограммы `.jsonl`.
 

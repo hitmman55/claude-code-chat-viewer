@@ -227,7 +227,7 @@ test("full export of demo has n === m and every record with blocks", () => {
   assert.ok(md.includes("### 👤 YOU · "));
   assert.ok(md.includes("### 🤖 Claude · "));
   assert.ok(md.includes(`COUNT ${n}/${m}`));
-  assert.ok(md.includes("claude-code-chat-viewer v9.9.9"));
+  assert.ok(md.includes("claude-code-transcript-viewer v9.9.9"));
 });
 
 test("reader mode keeps only dialogue and dividers", () => {

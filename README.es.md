@@ -7,15 +7,15 @@
   <a href="README.ar.md">العربية</a>
 </p>
 
-# Claude Code Chat Viewer
+# Claude Code Transcript Viewer
 
 **Un visor de transcripciones de Claude Code en un solo archivo HTML.** Abre una sesión de `~/.claude/projects/` y léela como una lista limpia y con búsqueda: tus mensajes, las respuestas de Claude, el razonamiento, las llamadas a herramientas con sus diffs, los informes de los subagentes. Expórtala a Markdown —para tu archivo o para otra IA— con las claves y contraseñas sustituidas. Nada que instalar, sin servidor, funciona sin conexión y desde `file://`; tus transcripciones nunca salen de tu equipo.
 
 <p align="center">
-  <a href="https://hitmman55.github.io/claude-code-chat-viewer/">
+  <a href="https://hitmman55.github.io/claude-code-transcript-viewer/">
     <img src="https://img.shields.io/badge/▶-PRUÉBALO%20ONLINE-2ea043?style=for-the-badge" alt="Pruébalo online" />
   </a>
-  <a href="https://github.com/hitmman55/claude-code-chat-viewer/releases/latest">
+  <a href="https://github.com/hitmman55/claude-code-transcript-viewer/releases/latest">
     <img src="https://img.shields.io/badge/%E2%AC%87-DESCARGAR%20HTML-1f6feb?style=for-the-badge" alt="Descargar el archivo HTML único" />
   </a>
 </p>
@@ -88,11 +88,11 @@ Cada bloque es una fila independiente con una barra coloreada a la izquierda. Si
 
 Elige el método que prefieras:
 
-**A. Descargar un solo archivo** — lo más fácil. Toma el HTML autónomo del [último release](https://github.com/hitmman55/claude-code-chat-viewer/releases/latest) y haz doble clic. Un archivo, funciona offline para siempre.
+**A. Descargar un solo archivo** — lo más fácil. Toma el HTML autónomo del [último release](https://github.com/hitmman55/claude-code-transcript-viewer/releases/latest) y haz doble clic. Un archivo, funciona offline para siempre.
 
 **B. Clonar el repo** — si quieres modificarlo. Necesitas `index.html` y la carpeta `lib/`.
 
-**C. Usarlo en línea** — abre <https://hitmman55.github.io/claude-code-chat-viewer/>. Nada que descargar.
+**C. Usarlo en línea** — abre <https://hitmman55.github.io/claude-code-transcript-viewer/>. Nada que descargar.
 
 Una vez abierto, pulsa el selector de archivo (o arrastra uno, o usa el botón «Probar con ejemplo») y elige una transcripción `.jsonl`.
 

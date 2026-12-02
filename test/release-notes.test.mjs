@@ -53,7 +53,7 @@ test("the notes carry the English section and every translation, with no placeho
   // one folded section per translation — a `<details>` mentioned in the notes' text is not a section
   assert.equal((out.match(/^<details[\s>]/gm) ?? []).length, LANGS.length);
   assert.doesNotMatch(out, /\{(asset|size|readme)\}/);
-  assert.ok(out.includes(`claude-code-chat-viewer-v${version}.html`));
+  assert.ok(out.includes(`claude-code-transcript-viewer-v${version}.html`));
   assert.ok(out.includes("blob/main/README.zh-CN.md"));
 });
 

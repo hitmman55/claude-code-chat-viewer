@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Build a standalone single-file HTML by inlining lib/marked.min.js into index.html.
-// Output: dist/claude-code-chat-viewer-<version>.html
+// Output: dist/claude-code-transcript-viewer-<version>.html
 //
 // Usage: node scripts/build-single.mjs [version]
 //   version — e.g. "v0.1.0" (defaults to $GITHUB_REF_NAME or "dev")
@@ -31,13 +31,13 @@ if (!html.includes(scriptTag)) {
   process.exit(1);
 }
 
-const banner = `    <!-- claude-code-chat-viewer ${version} — https://github.com/hitmman55/claude-code-chat-viewer -->`;
+const banner = `    <!-- claude-code-transcript-viewer ${version} — https://github.com/hitmman55/claude-code-transcript-viewer -->`;
 
 const bundled = html
   .replace(scriptTag, `<script>${marked}</script>`)
   .replace("<head>", `<head>\n${banner}`);
 
-const outFile = path.join(outDir, `claude-code-chat-viewer-${version}.html`);
+const outFile = path.join(outDir, `claude-code-transcript-viewer-${version}.html`);
 fs.writeFileSync(outFile, bundled);
 
 const sizeKb = Math.round(Buffer.byteLength(bundled) / 1024);

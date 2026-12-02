@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta http-equiv="x-dns-prefetch-control" content="off" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Claude Code Chat Viewer</title>
+    <title>Claude Code Transcript Viewer</title>
     <meta
       name="description"
       content="Browse and search Claude Code conversation history offline: one HTML file that reads JSONL session transcripts from ~/.claude/projects. Six UI languages, no server, no install."
@@ -13,20 +13,20 @@
       name="keywords"
       content="claude code, claude code history, search claude code history, conversation history, session transcript, jsonl viewer, transcript viewer, anthropic, offline, single file html"
     />
-    <meta property="og:title" content="Claude Code Chat Viewer" />
+    <meta property="og:title" content="Claude Code Transcript Viewer" />
     <meta
       property="og:description"
       content="Browse and search Claude Code conversation history offline: one HTML file that reads JSONL session transcripts from ~/.claude/projects."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://hitmman55.github.io/claude-code-chat-viewer/" />
-    <meta property="og:image" content="https://hitmman55.github.io/claude-code-chat-viewer/social-preview.png" />
+    <meta property="og:url" content="https://hitmman55.github.io/claude-code-transcript-viewer/" />
+    <meta property="og:image" content="https://hitmman55.github.io/claude-code-transcript-viewer/social-preview.png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
-    <meta property="og:image:alt" content="Claude Code Chat Viewer: a Claude Code session as a feed — a question, an edit and its diff" />
+    <meta property="og:image:alt" content="Claude Code Transcript Viewer: a Claude Code session as a feed — a question, an edit and its diff" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://hitmman55.github.io/claude-code-chat-viewer/social-preview.png" />
-    <meta name="twitter:image:alt" content="Claude Code Chat Viewer: a Claude Code session as a feed — a question, an edit and its diff" />
+    <meta name="twitter:image" content="https://hitmman55.github.io/claude-code-transcript-viewer/social-preview.png" />
+    <meta name="twitter:image:alt" content="Claude Code Transcript Viewer: a Claude Code session as a feed — a question, an edit and its diff" />
     <script src="lib/marked.min.js"></script>
     <style>
       :root {
@@ -747,7 +747,7 @@
       <button id="theme" title="Theme"></button>
       <a
         id="version"
-        href="https://github.com/hitmman55/claude-code-chat-viewer/releases"
+        href="https://github.com/hitmman55/claude-code-transcript-viewer/releases"
         target="_blank"
         rel="noopener noreferrer nofollow"
         title="Releases"
@@ -3374,7 +3374,7 @@
         head.push(`- ${t.expIncluded}: ${kinds} · ${t.expCount(n, m)}`);
         if (failed) head.push(`- ⚠ ${t.expFailedN(failed)}`);
         if (meta.bad || meta.dups || meta.apiReq) head.push(`- ${t.expLost(meta.bad, meta.dups, meta.apiReq)}`);
-        if (version) head.push(`- claude-code-chat-viewer v${version}`);
+        if (version) head.push(`- claude-code-transcript-viewer v${version}`);
         const header = [`# ${title}`, "", ...head].join("\n");
         // header, blank, "---", blank, first piece
         const base = countNl(header) + 5;

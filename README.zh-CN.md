@@ -7,15 +7,15 @@
   <a href="README.ar.md">العربية</a>
 </p>
 
-# Claude Code Chat Viewer
+# Claude Code Transcript Viewer
 
 **一个 HTML 文件就是一个 Claude Code 会话记录查看器。** 打开 `~/.claude/projects/` 中的一个会话，把它读成干净、可搜索的消息流：你的消息、Claude 的回复、思考过程、带 diff 的工具调用、子代理报告。可以导出为 Markdown——用于存档或交给另一个 AI——密钥和密码会被替换。无需安装，没有服务器，离线可用，也能从 `file://` 打开；会话记录永远不会离开你的电脑。
 
 <p align="center">
-  <a href="https://hitmman55.github.io/claude-code-chat-viewer/">
+  <a href="https://hitmman55.github.io/claude-code-transcript-viewer/">
     <img src="https://img.shields.io/badge/▶-在线试用-2ea043?style=for-the-badge" alt="在线试用" />
   </a>
-  <a href="https://github.com/hitmman55/claude-code-chat-viewer/releases/latest">
+  <a href="https://github.com/hitmman55/claude-code-transcript-viewer/releases/latest">
     <img src="https://img.shields.io/badge/%E2%AC%87-%E4%B8%8B%E8%BD%BD%20HTML-1f6feb?style=for-the-badge" alt="下载单个 HTML 文件" />
   </a>
 </p>
@@ -88,11 +88,11 @@ Claude Code 把每次会话写入 `~/.claude/projects/<project>/<session-uuid>.j
 
 按喜好选择：
 
-**A. 下载单文件** — 最简单。从[最新 release](https://github.com/hitmman55/claude-code-chat-viewer/releases/latest) 下载独立 HTML，双击即可。一个文件，永久离线可用。
+**A. 下载单文件** — 最简单。从[最新 release](https://github.com/hitmman55/claude-code-transcript-viewer/releases/latest) 下载独立 HTML，双击即可。一个文件，永久离线可用。
 
 **B. 克隆仓库** — 想改代码就选这个。需要 `index.html` 和 `lib/` 目录。
 
-**C. 在线使用** — 直接打开 <https://hitmman55.github.io/claude-code-chat-viewer/>。无需下载。
+**C. 在线使用** — 直接打开 <https://hitmman55.github.io/claude-code-transcript-viewer/>。无需下载。
 
 打开后，点击文件选择器（或拖放文件，或点击「试用示例」按钮），选择一个 `.jsonl` 记录。
 

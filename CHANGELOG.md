@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **Renamed to claude-code-transcript-viewer** (Claude Code Transcript Viewer). GitHub forwards the old repository and release links; the online demo moves to <https://hitmman55.github.io/claude-code-transcript-viewer/> and the old demo address no longer opens. The release file is now `claude-code-transcript-viewer-<version>.html`.
 - The bundled example shows a diff: its `Edit` result carries the patch Claude Code stores with it.
 - README: a shorter introduction, a 13-second tour of the viewer and an Alternatives section that compares it with other tools, including where they are stronger.
 
@@ -179,11 +180,11 @@ First public release.
 - GitHub Pages hosted live demo.
 - Single-file release build via CI — one HTML with marked.min.js inlined, available as a release asset.
 
-[Unreleased]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.6...HEAD
-[0.1.6]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.5...v0.1.6
-[0.1.5]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.4...v0.1.5
-[0.1.4]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.3...v0.1.4
-[0.1.3]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.2...v0.1.3
-[0.1.2]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.1...v0.1.2
-[0.1.1]: https://github.com/hitmman55/claude-code-chat-viewer/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/hitmman55/claude-code-chat-viewer/releases/tag/v0.1.0
+[Unreleased]: https://github.com/hitmman55/claude-code-transcript-viewer/compare/v0.1.6...HEAD
+[0.1.6]: https://github.com/hitmman55/claude-code-transcript-viewer/compare/v0.1.5...v0.1.6
+[0.1.5]: https://github.com/hitmman55/claude-code-transcript-viewer/compare/v0.1.4...v0.1.5
+[0.1.4]: https://github.com/hitmman55/claude-code-transcript-viewer/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/hitmman55/claude-code-transcript-viewer/compare/v0.1.2...v0.1.3
+[0.1.2]: https://github.com/hitmman55/claude-code-transcript-viewer/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/hitmman55/claude-code-transcript-viewer/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/hitmman55/claude-code-transcript-viewer/releases/tag/v0.1.0

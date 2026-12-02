@@ -37,11 +37,11 @@ const section = changelog
   .replace(/\n\[[^\]]+\]: \S+/g, "") // link definitions at the end of the file
   .trim();
 
-const asset = `claude-code-chat-viewer-${tag}.html`;
+const asset = `claude-code-transcript-viewer-${tag}.html`;
 const assetPath = path.join(repoRoot, "dist", asset);
 const sizeKb = sizeArg || (fs.existsSync(assetPath) ? Math.round(fs.statSync(assetPath).size / 1024) : null);
 
-const repo = "https://github.com/hitmman55/claude-code-chat-viewer";
+const repo = "https://github.com/hitmman55/claude-code-transcript-viewer";
 
 // The UI languages other than English, in the README's order.
 const LANGS = [
@@ -98,7 +98,7 @@ The viewer makes no automatic network requests; your transcripts stay on your ma
 
 where \`<project-slug>\` is your working directory with every character other than a letter or digit replaced by \`-\`.
 
-[README](${repo}#claude-code-chat-viewer) · [Changelog](${repo}/blob/main/CHANGELOG.md) · Live demo with a "Try with example" button: <https://hitmman55.github.io/claude-code-chat-viewer/>
+[README](${repo}#claude-code-transcript-viewer) · [Changelog](${repo}/blob/main/CHANGELOG.md) · Live demo with a "Try with example" button: <https://hitmman55.github.io/claude-code-transcript-viewer/>
 
 ---
 
