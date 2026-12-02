@@ -290,7 +290,7 @@ test("known formats are found", () => {
     assert.equal(hits.length, 1, `sample ${i}: ${sample} -> ${JSON.stringify(hits)}`);
     assert.equal(hits[0].line, 3, `sample ${i}`);
   }
-  assert.equal(T.SECRET_PATTERNS.length, 10);
+  assert.equal(T.SECRET_PATTERNS.length, 9);
   assert.ok(T.SECRET_PATTERNS.every((re) => re.global));
 });
 
@@ -409,6 +409,84 @@ test("a backslash inside or after the value does not leak it", () => {
     assert.equal(T.findSecrets(text).length, 1, text);
     assert.equal(T.redactSecrets(text, "[R]"), "[R]", text);
   }
+});
+
+// ---- Secret shapes, final review wave ----
+const PEM_BODY = ["MIIE" + X(60), X(64), "QWE" + X(20) + "=="];
+const pemOf = (nl, end = true, kind = "RSA ") =>
+  `-----BEGIN ${kind}PRIVATE KEY-----${nl}${PEM_BODY.join(nl)}${end ? `${nl}-----END ${kind}PRIVATE KEY-----` : ""}`;
+
+test("PEM private key: body and END line are hidden, plain and as escaped JSON", () => {
+  for (const [name, text] of [
+    ["plain", `key:\n${pemOf("\n")}\nafter`],
+    ["CRLF", `key:\r\n${pemOf("\r\n")}\r\nafter`],
+    ["indented", `key:\n${pemOf("\n  ")}\nafter`],
+    ["JSON", JSON.stringify({ content: pemOf("\n") + "\nafter" })],
+    ["no type", `${pemOf("\n", true, "")}\nafter`],
+  ]) {
+    assert.equal(T.findSecrets(text).length, 1, name);
+    const out = T.redactSecrets(text, "[R]");
+    assert.ok(!out.includes(X(20)) && !out.includes("END"), `${name}: ${JSON.stringify(out)}`);
+    assert.ok(out.includes("after"), `${name}: text after the key stays`);
+  }
+  assert.equal(T.redactSecrets(`${pemOf("\n")}\nafter`, "[R]"), "[R]\nafter", "the trailing newline is not taken");
+});
+
+test("a truncated PEM key without END is hidden to the end of its base64", () => {
+  const text = `${pemOf("\n", false)}\n- next: yes`;
+  const out = T.redactSecrets(text, "[R]");
+  assert.equal(out, "[R]\n- next: yes");
+  const json = JSON.stringify({ content: `${pemOf("\r\n", false)}\r\n- next` });
+  assert.equal(T.redactSecrets(json, "[R]"), '{"content":"[R]\\r\\n- next"}');
+});
+
+test("PEM body pattern is linear", () => {
+  for (const nl of ["\n", "\\n"]) {
+    const text = "-----BEGIN RSA PRIVATE KEY-----" + `${nl}AAAA`.repeat(250_000);
+    const t0 = performance.now();
+    assert.equal(T.findSecrets(text).length, 1);
+    assert.equal(T.redactSecrets(text, "[R]"), "[R]");
+    assert.ok(performance.now() - t0 < 1000, `${JSON.stringify(nl)}: ${Math.round(performance.now() - t0)} ms`);
+  }
+});
+
+test("OpenAI project, service-account and admin keys are found; task- is not", () => {
+  for (const key of ["sk-proj-" + "Ab3_dE".repeat(5) + "-" + X(40), "sk-svcacct-" + X(40), "sk-admin-" + X(40), "sk-ant-api03-" + X(30)]) {
+    const text = `key ${key} end`;
+    assert.equal(T.findSecrets(text).length, 1, key);
+    assert.equal(T.redactSecrets(text, "[R]"), "key [R] end", key);
+  }
+  assert.deepEqual(T.findSecrets("task-" + X(25)), []);
+  assert.deepEqual(T.findSecrets("run disk-" + X(25)), []);
+});
+
+test("JWT and sk- keys right after a JSON-escaped newline are found", () => {
+  const jwt = "eyJ" + X(12) + "." + X(12) + "." + X(12);
+  const sk = "sk-proj-" + X(30);
+  for (const text of [JSON.stringify({ cmd: "line1\n" + jwt }), JSON.stringify({ cmd: "x\n" + sk }), JSON.stringify({ cmd: "x\t" + sk })]) {
+    assert.ok(text.includes("\\n" + "eyJ") || text.includes("\\nsk-") || text.includes("\\tsk-"), text);
+    assert.equal(T.findSecrets(text).length, 1, text);
+    assert.ok(!T.redactSecrets(text, "[R]").includes(X(12)), text);
+  }
+  assert.deepEqual(T.findSecrets("an" + jwt), [], "a letter before it is still not a start");
+});
+
+test("Bearer in any case", () => {
+  for (const text of ["authorization: bearer " + X(30), "AUTHORIZATION: BEARER " + X(30)]) {
+    assert.equal(T.findSecrets(text).length, 1, text);
+    assert.ok(!T.redactSecrets(text, "[R]").includes(X(20)), text);
+  }
+});
+
+test("findSecrets is linear on one long line with many hits", () => {
+  const text = ("sk-" + X(30) + " ").repeat(100_000) + "\nend " + "sk-" + X(30);
+  const t0 = performance.now();
+  const hits = T.findSecrets(text);
+  const ms = performance.now() - t0;
+  assert.equal(hits.length, 100_001);
+  assert.equal(hits[0].line, 1);
+  assert.equal(hits[100_000].line, 2);
+  assert.ok(ms < 1000, `${Math.round(ms)} ms`);
 });
 
 // ---- Dictionaries ----
