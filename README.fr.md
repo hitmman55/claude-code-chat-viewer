@@ -172,6 +172,8 @@ node --test test/*.test.mjs    # unit tests
 
 Les parties sans DOM — le tri des enregistrements et les tables de règles qui décident comment afficher chaque type d'enregistrement — se trouvent dans les sections `triage` et `rules` du script, chacune entre `// ===== <name> =====` et `// ===== end <name> =====` ; les tests les extraient de `index.html` et les exécutent sous Node. Prendre en charge un nouveau type d'enregistrement se résume en général à une entrée dans une table de règles.
 
+Les versions sont publiées par `.github/workflows/release.yml` lorsqu'une étiquette `v*` est poussée. Les notes de version reprennent la section de `CHANGELOG.md`, puis la même chose dans chaque autre langue de l'interface : `release-notes/v<version>/<lang>.md` pour `ru`, `es`, `fr`, `zh`, `ar` (les mêmes points que le CHANGELOG, les libellés de l'interface tels qu'elle les affiche dans cette langue) et la partie commune `release-notes/footer/<lang>.md`. S'il manque une traduction, la publication échoue. Lancez `node --test test/*.test.mjs` avant de créer l'étiquette : ils signalent une traduction manquante pour la version la plus récente du CHANGELOG, alors que le workflow ne lance ces mêmes tests qu'après l'envoi de l'étiquette.
+
 ## Licence
 
 [Unlicense](LICENSE) — domaine public. Utilisez-la comme bon vous semble, aucune attribution requise.

@@ -172,6 +172,8 @@ node --test test/*.test.mjs    # unit tests
 
 不依赖 DOM 的部分——记录分类和决定每种记录如何显示的规则表——位于脚本的 `triage` 和 `rules` 两个部分，各自在 `// ===== <name> =====` 与 `// ===== end <name> =====` 之间；测试会把它们从 `index.html` 中截取出来，在 Node 中运行。支持一种新的记录类型通常只需在规则表中加一项。
 
+推送 `v*` 标签后，由 `.github/workflows/release.yml` 构建发布版本。发布说明是 `CHANGELOG.md` 中该版本的章节，后面是界面其他各语言的相同内容：`ru`、`es`、`fr`、`zh`、`ar` 各自的 `release-notes/v<version>/<lang>.md`（条目与 CHANGELOG 相同，界面文字按该语言界面中的显示来写），以及共用部分 `release-notes/footer/<lang>.md`。缺少任何一个翻译，发布就会失败。打标签之前请运行 `node --test test/*.test.mjs`：它会发现 CHANGELOG 最新版本缺少的翻译；而工作流要等标签推送之后才运行同样的测试。
+
 ## 许可证
 
 [Unlicense](LICENSE) — 公有领域。随意使用，无需署名。

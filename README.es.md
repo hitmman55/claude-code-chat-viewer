@@ -172,6 +172,8 @@ node --test test/*.test.mjs    # unit tests
 
 Las partes sin DOM —la clasificación de registros y las tablas de reglas que deciden cómo se muestra cada tipo de registro— están en las secciones `triage` y `rules` del script, cada una entre `// ===== <name> =====` y `// ===== end <name> =====`; las pruebas las extraen de `index.html` y las ejecutan en Node. Para dar soporte a un tipo de registro nuevo suele bastar con una entrada en una tabla de reglas.
 
+Las versiones las publica `.github/workflows/release.yml` al subir una etiqueta `v*`. Las notas de la versión son su sección de `CHANGELOG.md` y, después, lo mismo en los demás idiomas de la interfaz: `release-notes/v<version>/<lang>.md` para `ru`, `es`, `fr`, `zh`, `ar` (los mismos puntos que el CHANGELOG, con los textos de la interfaz tal como esta los muestra en ese idioma) más la parte común `release-notes/footer/<lang>.md`. Si falta una traducción, la publicación falla. Ejecuta `node --test test/*.test.mjs` antes de crear la etiqueta: detecta una traducción que falte para la versión más reciente del CHANGELOG, mientras que el flujo de trabajo ejecuta las mismas pruebas solo después de subir la etiqueta.
+
 ## Licencia
 
 [Unlicense](LICENSE) — dominio público. Úsalo como quieras, no se requiere atribución.

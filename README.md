@@ -172,6 +172,8 @@ node --test test/*.test.mjs    # unit tests
 
 The DOM-free parts — record triage and the rule tables that decide how each record type is shown — sit in the `triage` and `rules` sections of the script, each between `// ===== <name> =====` and `// ===== end <name> =====`; the tests cut them out of `index.html` and run them under Node. Supporting a new record type is usually one entry in a rule table.
 
+Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed. The release notes are the version's section of `CHANGELOG.md`, followed by the same in every other UI language: `release-notes/v<version>/<lang>.md` for `ru`, `es`, `fr`, `zh`, `ar` (the same bullets as the CHANGELOG, interface labels as that language's UI shows them) plus the shared `release-notes/footer/<lang>.md`. If a translation is missing, the release fails. Run `node --test test/*.test.mjs` before you tag: it catches a missing translation for the newest CHANGELOG version, while the workflow runs the same tests only after the tag is pushed.
+
 ## License
 
 [Unlicense](LICENSE) — public domain. Use it however you want, no attribution required.
