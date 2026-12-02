@@ -786,3 +786,70 @@ test("counts read without plural agreement: label, then the numbers", () => {
     assert.match(t.expWillExport(3, 7, "12k", "4 KB"), /[:：]\s?3\s\S+\s7\s·/, `${lang}: ${t.expWillExport(3, 7, "12k", "4 KB")}`);
   }
 });
+
+// ---- Residual pass ----
+const GHP = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8";
+const tool = (name, input) => asst({ type: "tool_use", id: "t-" + name, name, input });
+const summaryLine = (md) => md.split("\n").find((l) => l.startsWith("<details><summary>"));
+
+test("R1: a key cut short in a tool card hint never reaches the summary", () => {
+  const cases = [
+    [tool("Bash", { command: `git clone https://${GHP}@github.com/x/y` }), "command=[R]"],
+    [tool("Bash", { command: `curl -H "Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123456789"` }), "command=[R]"],
+    [tool("mcp__x__y", { cmd: `export GH=${GHP}` }), "cmd=[R]"],
+    [tool("Bash", { command: `export GH=${GHP}`, description: "set it" }), "command=[R] · description=set it"],
+  ];
+  for (const [row, want] of cases) {
+    const red = build([row], ALL, {}, "9.9.9", R);
+    const raw = build([row]);
+    const line = summaryLine(red.md);
+    assert.ok(line.includes(want), line);
+    assert.ok(!line.includes(GHP.slice(4, 8)) && !line.includes("abcd"), line);
+    assert.ok(!red.md.includes(GHP.slice(4, 14)) && !red.md.includes("abcdefghij"), red.md);
+    assert.equal(red.secrets.length, raw.secrets.length, "the same hits with and without redaction");
+    const at = red.md.split("\n").indexOf(line) + 1;
+    assert.ok(red.secrets.some((h) => h.line === at), `a hit listed on the summary line ${at}: ${JSON.stringify(red.secrets)}`);
+    assert.equal(summaryLine(raw.md), summaryLine(mk([row])), "without redaction the card reads as before");
+  }
+  const plain = build([tool("mcp__x__y", { cmd: "ls -la", path: "/tmp" })], ALL, {}, "9.9.9", R);
+  assert.ok(summaryLine(plain.md).includes("cmd=ls -la · path=/tmp"));
+  assert.deepEqual(plain.secrets, []);
+});
+
+test("R2: a one-line part is folded before redaction", () => {
+  const rows = [
+    { type: "custom-title", customTitle: "Fix password:\n   abcdefghijklmnopqr", sessionId: "s1" },
+    tool("mcp__a__b", { q: "password:\nhunter2hunter2hunter2" }),
+  ];
+  const red = build(rows, ALL, {}, "9.9.9", R);
+  assert.ok(red.md.startsWith("# Fix [R]\n"), red.md.slice(0, 40));
+  assert.ok(!/abcdefghijklm|hunter2/.test(red.md), red.md);
+  const f = T.exportFileName(T.exportMeta(rows, null, "f.jsonl"));
+  assert.ok(f.endsWith("-session-s1.md"), f);
+  assert.equal(T.escSummary("a \n  b\r\nc"), "a b c", "folding reads as before");
+});
+
+test("R3: a PEM key in JSON inside JSON is hidden whole", () => {
+  for (const nl of ["\n", "\r\n"]) {
+    const text = JSON.stringify({ args: JSON.stringify({ key: pemOf(nl) + nl + "after" }) });
+    assert.ok(text.includes("\\\\n"), text.slice(0, 80));
+    assert.equal(T.findSecrets(text).length, 1);
+    const out = T.redactSecrets(text, "[R]");
+    assert.ok(!out.includes(X(20)) && !out.includes("END"), out);
+    assert.ok(out.includes("after"));
+  }
+  const slow = "-----BEGIN RSA PRIVATE KEY-----" + "\\\\nAAAA".repeat(250_000);
+  const t0 = performance.now();
+  assert.equal(T.redactSecrets(slow, "[R]"), "[R]");
+  assert.ok(performance.now() - t0 < 1000, `${Math.round(performance.now() - t0)} ms`);
+});
+
+test("R4: escaped backticks and spans across lines do not shelter a frame tag", () => {
+  assert.equal(T.defuseProse("\\`</details>`"), "\\`&lt;/details>`", "an escaped backtick opens nothing");
+  assert.equal(T.defuseProse("a `b\nc` </details> `d`"), "a `b\nc` &lt;/details> `d`");
+  assert.equal(T.defuseProse("a `b\nc` </details> `"), "a `b\nc` &lt;/details> `", "the paragraph still has a span open");
+  assert.equal(T.defuseProse("see \\`<!--` here\nHIDDEN TEXT\n-->` end"), "see \\`&lt;!--` here\nHIDDEN TEXT\n-->` end");
+  assert.equal(T.defuseProse("x `</details>` y"), "x `</details>` y", "a span on one line is still skipped");
+  assert.equal(T.defuseProse("a `b\n\nx `</details>` y"), "a `b\n\nx `</details>` y", "a blank line ends the paragraph");
+  assert.equal(T.defuseProse("\\\\`</details>`"), "\\\\`</details>`", "two backslashes escape each other");
+});

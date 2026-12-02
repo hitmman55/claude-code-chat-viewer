@@ -2264,6 +2264,10 @@
       // ----- small cards and header facts (2026-10-26) -----
       // The heading of a diff (patchView): the feed's card and the export block share it.
       const diffSummary = (p) => joinDot("📝 diff", p.file, `+${p.add} −${p.del}`);
+      // The heading of a tool card without a describer: its name, then the first two arguments
+      // as key=value cut to HINT_MAX. The export rebuilds it with a hint redacted (hint.args).
+      const HINT_MAX = 40;
+      const toolCardSummary = (head, hints) => `${head} · ${hints.join(" · ")}`;
       // An Edit/Write result carries the CLI's own diff: hunks of " "/"-"/"+" lines.
       function patchView(tur) {
         const hunks = tur && typeof tur === "object" && Array.isArray(tur.structuredPatch) ? tur.structuredPatch : [];
@@ -2437,6 +2441,8 @@
       //           search only — a full block has none (a second copy of a big body for nothing)
       //   summary the block's heading line (plain text) or null; body the rest
       //   md      the body is Markdown (prose, thinking); lang "diff" | "json" for code bodies
+      //   hint    full only: { head, args: [{ key, text, full }] } of a tool card's heading
+      //           (toolCardSummary), so the export can redact an argument it shows cut
       // full: false (search) — bounded as the feed shows it, and plain(source) → the text the
       //   feed shows for a block drawn as Markdown (the page passes marked + htmlText);
       //   without plain the source is searched.
@@ -2456,7 +2462,7 @@
           if (full) {
             const summary = parts.summary ?? null;
             const body = parts.body ?? toStr(typeof text === "function" ? text() : text);
-            if (summary || body) out.push({ kind, human, md: parts.md ?? md, summary, body, lang: parts.lang ?? "" });
+            if (summary || body) out.push({ kind, human, md: parts.md ?? md, summary, body, lang: parts.lang ?? "", hint: parts.hint ?? null });
             return;
           }
           const t = bound(typeof text === "function" ? text() : text, max, md);
@@ -2525,10 +2531,15 @@
               else {
                 // the card header shows the first two arguments raw; its body, the JSON
                 const i = b.input && typeof b.input === "object" ? b.input : {};
-                const hint = taskHint(b, idx) ?? Object.entries(i).slice(0, 2).map(([k, v]) => `${k}=${safeSlice(toStr(v), 40)}`).join(" · ");
-                const summary = `${friendlyToolName(b.name)} · ${hint}`;
+                const head = friendlyToolName(b.name);
+                const task = taskHint(b, idx);
+                const args = task == null ? Object.entries(i).slice(0, 2).map(([k, v]) => ({ key: `${k}=`, full: toStr(v) })) : null;
+                for (const a of args ?? []) a.text = a.key + safeSlice(a.full, HINT_MAX);
+                const summary = task != null ? toolCardSummary(head, [task]) : toolCardSummary(head, args.map((a) => a.text));
                 const body = full ? toStr(b.input) : safeSlice(toStr(b.input), MAX_SVC);
-                add("tool-use", () => `${summary}\n${body}`, MAX_SVC * 2, false, false, { summary, body, lang: "json" });
+                // the export sees the uncut values: a key cut short in the hint is no longer a key to its finder
+                const hint = full && args ? { head, args } : null;
+                add("tool-use", () => `${summary}\n${body}`, MAX_SVC * 2, false, false, { summary, body, lang: "json", hint });
               }
             } else if (it.type === "fallback") add("system", it.summary, MAX_SVC);
             else add("ui", toStr(it.block), MAX_SVC, false, false, { lang: "json" });
@@ -3063,40 +3074,55 @@
       // no literal opening script tag here — inside a page script it would confuse the HTML parser).
       const HTML_BLOCK = /^ {0,3}<(?=\?|!\[CDATA\[|![A-Za-z]|(?:script|pre|style|textarea)(?:[\s>]|$))/i;
 
-      // fix() applied to the parts of a line outside inline code spans. A run of n backticks
-      // opens a span closed by the next run of exactly n; an unpaired run is plain text.
+      // fix() applied to the parts of a line outside inline code spans → [text, unpaired]. A run
+      // of n backticks opens a span closed by the next run of exactly n. A run after an odd
+      // number of backslashes is plain text. When a run stays unpaired — or `open`, a span left
+      // open by an earlier line of the paragraph — the spans can't be trusted (CommonMark may
+      // pair across lines): then nothing is skipped and fix() gets the whole line.
       // Linear: per run length, a cursor over that length's runs that only moves forward.
-      function outsideCode(line, fix) {
-        if (!line.includes("`")) return fix(line);
+      function outsideCode(line, fix, open = false) {
+        if (!line.includes("`")) return [fix(line), false];
         const runs = [];
         for (let i = line.indexOf("`"); i !== -1; i = line.indexOf("`", i)) {
           const start = i;
           while (line.charCodeAt(i) === 96) i++;
-          runs.push([start, i - start]);
+          let bs = 0;
+          while (start - bs - 1 >= 0 && line.charCodeAt(start - bs - 1) === 92) bs++;
+          if (bs % 2 === 0) runs.push([start, i - start]);
         }
         const byLen = new Map();
         runs.forEach(([, n], k) => {
           if (!byLen.has(n)) byLen.set(n, { at: 0, list: [] });
           byLen.get(n).list.push(k);
         });
-        let out = "";
-        let pos = 0;
+        const spans = [];
+        let unpaired = false;
         for (let k = 0; k < runs.length; k++) {
           const same = byLen.get(runs[k][1]);
           while (same.at < same.list.length && same.list[same.at] <= k) same.at++;
-          if (same.at === same.list.length) continue;
+          if (same.at === same.list.length) {
+            unpaired = true;
+            continue;
+          }
           const [cs, cn] = runs[same.list[same.at]];
-          out += fix(line.slice(pos, runs[k][0])) + line.slice(runs[k][0], cs + cn);
-          pos = cs + cn;
+          spans.push([runs[k][0], cs + cn]);
           k = same.list[same.at];
         }
-        return out + fix(line.slice(pos));
+        if (unpaired || open) return [fix(line), unpaired];
+        let out = "";
+        let pos = 0;
+        for (const [a, b] of spans) {
+          out += fix(line.slice(pos, a)) + line.slice(a, b);
+          pos = b;
+        }
+        return [out + fix(line.slice(pos)), false];
       }
-      function defuseLine(line) {
-        if (!line.includes("<")) return line;
+      // One prose line outside fences → [text, unpaired backtick run left on it].
+      function defuseLine(line, open) {
         const m = HTML_BLOCK.exec(line);
         const at = m ? m[0].length : 0; // m[0] ends with the "<"
-        return (m ? `${line.slice(0, at - 1)}&lt;` : "") + outsideCode(line.slice(at), (s) => s.replace(FRAME_TAG, "&lt;"));
+        const [rest, unpaired] = outsideCode(line.slice(at), (s) => s.replace(FRAME_TAG, "&lt;"), open);
+        return [(m ? `${line.slice(0, at - 1)}&lt;` : "") + rest, unpaired];
       }
 
       // Prose of a message into the file: outside code, the markup that would break the
@@ -3108,6 +3134,7 @@
         const eol = src.includes("\r\n") ? "\r\n" : "\n";
         const parts = src.split(/(\r\n|\r|\n)/); // lines at even indexes, their endings between
         let open = null; // { ch, len } of the fence being inside
+        let tick = false; // an earlier line of this paragraph left a backtick run unpaired
         for (let i = 0; i < parts.length; i += 2) {
           const line = parts[i];
           const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
@@ -3117,9 +3144,17 @@
           }
           if (fence && !(fence[1][0] === "`" && fence[2].includes("`"))) {
             open = { ch: fence[1][0], len: fence[1].length };
+            tick = false;
             continue;
           }
-          parts[i] = defuseLine(line);
+          if (!line.trim()) {
+            tick = false; // a blank line ends the paragraph, and any code span in it
+            continue;
+          }
+          if (!line.includes("<") && !line.includes("`")) continue;
+          const [text, unpaired] = defuseLine(line, tick);
+          parts[i] = text;
+          tick ||= unpaired;
         }
         const out = parts.join("");
         return open ? out + eol + open.ch.repeat(open.len) : out;
@@ -3128,12 +3163,12 @@
       // Text of one line for <summary> and headings: no markup, no line breaks (CR, LF or
       // CRLF, with the spaces around them, become one space). Split, not /\s*\n\s*/: that
       // one is quadratic on a long run of spaces.
-      const escSummary = (s) => {
-        const t = toStr(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const foldLines = (t) => {
         if (!/[\r\n]/.test(t)) return t;
         const lines = t.split(/[\r\n]\s*/);
         return lines.map((l, i) => (i < lines.length - 1 ? l.trimEnd() : l)).join(" ");
       };
+      const escSummary = (s) => foldLines(toStr(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"));
 
       // The last explicit title the session got: renamed by hand, else made by the CLI.
       function sessionTitle(rows) {
@@ -3207,9 +3242,10 @@
       function exportMarkdown(rows, index, filters, meta, t, version, { redact = null } = {}) {
         let hits = []; // where clean() records: the header's, then the body's
         // raw → text for the file; its hits are at line `at` + the newlines before them (flat:
-        // a one-line value — escSummary/mdCode fold its line breaks — all hits on line `at`)
+        // a one-line value, folded here before the search — "password:\n  value" becomes one
+        // line in the file, so it must be one line to the finder; all hits on line `at`)
         const clean = (raw, at, flat = false) => {
-          const text = toStr(raw);
+          const text = flat ? foldLines(toStr(raw)) : toStr(raw);
           const spans = secretSpans(text);
           if (!spans.length) return text;
           let out = "";
@@ -3259,11 +3295,25 @@
             if (b.summary) prose += `\n\n${clean(b.body, rel + 1 + countNl(prose) + 2)}`;
             return `### ${who}${when ? ` · ${when}` : ""}\n${defuseProse(prose)}`;
           }
-          const label = escSummary(b.summary != null ? clean(b.summary, rel, true) : t.filter[filterOfKind(b.kind)] || b.kind);
+          const label = escSummary(b.hint ? hintLabel(b.hint, rel) : b.summary != null ? clean(b.summary, rel, true) : t.filter[filterOfKind(b.kind)] || b.kind);
           if (!b.body) return `> ${label}`;
           const body = cls.includes("thinking") ? defuseProse(clean(b.body, rel + 2)) : mdFence(clean(b.body, rel + 3), b.lang);
           return `<details><summary>${label}</summary>\n\n${body}\n\n</details>`;
         };
+        // A tool card's heading: an argument whose uncut value holds a hit shows as key=<mark> —
+        // its cut text may hold only the start of a key, too short for the finder. One hit per
+        // such argument, with or without redaction, sampled from the uncut value.
+        const hintLabel = (hint, at) =>
+          toolCardSummary(
+            clean(hint.head, at, true),
+            hint.args.map((a) => {
+              const full = foldLines(a.full);
+              const spans = secretSpans(full);
+              if (!spans.length) return clean(a.text, at, true);
+              hits.push({ line: at, sample: secretSample(full, spans[0][0]) });
+              return redact == null ? foldLines(a.text) : a.key + redact;
+            }),
+          );
         let n = 0;
         let m = 0;
         let failed = 0;
@@ -3309,7 +3359,7 @@
       function exportFileName(meta) {
         const d = localStamp(meta.firstTs)?.slice(0, 10);
         const slug = (s) => toStr(s).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 80).replace(/-+$/, "");
-        const title = meta.title && !secretSpans(toStr(meta.title)).length ? meta.title : null;
+        const title = meta.title && !secretSpans(foldLines(toStr(meta.title))).length ? meta.title : null;
         const name =
           slug(title) || (meta.sessionId && slug(`session-${meta.sessionId}`)) || slug(toStr(meta.fname).replace(/\.[^.]*$/, "")) || "session";
         return `${d ? `${d}-` : ""}${name}.md`;
@@ -3321,8 +3371,9 @@
       // JSON-escaped \n, \r or \t (raw JSON writes a newline as backslash + n). It is a lookbehind
       // after the literal, not before it: a pattern that starts with a lookbehind loses the
       // engine's fast scan for "sk-" / "eyJ" (20× slower on a big result).
-      // PEM: the BEGIN line, the base64 lines after it (real or escaped newlines; no "-" or space
-      // in the class, so it never runs past END) and the END line when there is one.
+      // PEM: the BEGIN line, the base64 lines after it (real newlines, or escaped once or twice —
+      // JSON, or JSON inside a JSON string; no "-" or space in the class, so it never runs past
+      // END) and the END line when there is one.
       // Generic: whitespace around the separator never crosses a line.
       const SECRET_PATTERNS = [
         /sk-(?<=(?:\\[nrt]|^|[^A-Za-z0-9_-])sk-)[A-Za-z0-9_-]{20,}/g, // sk-ant-, sk-proj-, sk-svcacct-, sk-admin-, sk-…
@@ -3330,7 +3381,7 @@
         /github_pat_[A-Za-z0-9_]{30,}/g,
         /AKIA[0-9A-Z]{16}/g,
         /xox[bapsr]-[A-Za-z0-9-]{10,}/g,
-        /-----BEGIN ([A-Z0-9 ]*?)PRIVATE KEY-----(?:(?:\r?\n|(?:\\r)?\\n)[ \t]*[A-Za-z0-9+\/=]+)*(?:(?:\r?\n|(?:\\r)?\\n)[ \t]*-----END \1PRIVATE KEY-----)?/g,
+        /-----BEGIN ([A-Z0-9 ]*?)PRIVATE KEY-----(?:(?:\r?\n|(?:\\{1,2}r)?\\{1,2}n)[ \t]*[A-Za-z0-9+\/=]+)*(?:(?:\r?\n|(?:\\{1,2}r)?\\{1,2}n)[ \t]*-----END \1PRIVATE KEY-----)?/g,
         /eyJ(?<=(?:\\[nrt]|^|[^A-Za-z0-9_-])eyJ)[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
         /Bearer [A-Za-z0-9._~+/-]{20,}=*/gi,
         /(password|passwd|token|api[_-]?key|secret)["'\\]*[ \t]*[=:][ \t]*["'\\]*[^\s"']{12,}/gi,
