@@ -329,9 +329,20 @@ test("exportFileName", () => {
   assert.equal(T.exportFileName({ firstTs: "2026-12-02T05:00:00Z", sessionId: "abc-1" }), `${localDate("2026-12-02T05:00:00Z")}-session-abc-1.md`);
   assert.equal(T.exportFileName({ fname: "chat.final.jsonl" }), "chat-final.md");
   assert.equal(T.exportFileName({ title: "Привет" }), "session.md");
+  assert.equal(T.exportFileName({ title: "Привет", sessionId: "abc-1" }), "session-abc-1.md", "an empty slug falls to the session id");
+  assert.equal(T.exportFileName({ title: "تصدير الجلسة", sessionId: "abc-1", fname: "f.jsonl" }), "session-abc-1.md");
+  assert.equal(T.exportFileName({ title: "!!!???", fname: "chat.final.jsonl" }), "chat-final.md", "then the open file's name");
   assert.equal(T.exportFileName({}), "session.md");
   const long = T.exportFileName({ title: "a".repeat(200) });
   assert.equal(long, "a".repeat(80) + ".md");
+});
+
+test("a title with a key never names the file", () => {
+  const d = localDate("2026-12-02T05:00:00Z");
+  for (const title of ["sk-ant-api03-" + X(30), `Fix ghp_${X(34)} leak`, `token=${X(14)}`]) {
+    assert.equal(T.exportFileName({ firstTs: "2026-12-02T05:00:00Z", title, sessionId: "abc-123" }), `${d}-session-abc-123.md`, title);
+    assert.equal(T.exportFileName({ title, fname: "chat.jsonl" }), "chat.md", title);
+  }
 });
 
 test("counts are records, not blocks", () => {

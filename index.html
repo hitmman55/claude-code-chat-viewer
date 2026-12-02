@@ -3304,11 +3304,15 @@
       }
 
       // YYYY-MM-DD-<slug>.md: the date is local (as in the header), the slug is Latin only.
+      // The first non-empty slug of: the title → session-<id> → the open file's name → "session".
+      // A title with anything that looks like a key counts as empty: a file name is not redacted.
       function exportFileName(meta) {
         const d = localStamp(meta.firstTs)?.slice(0, 10);
-        const base = meta.title ?? (meta.sessionId ? `session-${meta.sessionId}` : toStr(meta.fname).replace(/\.[^.]*$/, ""));
-        const slug = base.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 80).replace(/-+$/, "") || "session";
-        return `${d ? `${d}-` : ""}${slug}.md`;
+        const slug = (s) => toStr(s).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 80).replace(/-+$/, "");
+        const title = meta.title && !secretSpans(toStr(meta.title)).length ? meta.title : null;
+        const name =
+          slug(title) || (meta.sessionId && slug(`session-${meta.sessionId}`)) || slug(toStr(meta.fname).replace(/\.[^.]*$/, "")) || "session";
+        return `${d ? `${d}-` : ""}${name}.md`;
       }
 
       // Known secret shapes. All carry `g`; they are only ever read through matchAll (it works on a
