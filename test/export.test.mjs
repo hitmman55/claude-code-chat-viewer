@@ -12,7 +12,12 @@ const section = (name) => {
   assert.ok(start >= 0 && end > start, `${name} section markers not found in index.html`);
   return html.slice(start, end);
 };
-const T = new Function(section("triage") + section("rules") + "\nreturn { buildIndex, rowBlocks, MAX_PROSE, MAX_SVC };")();
+const T = new Function(
+  section("triage") +
+    section("rules") +
+    section("export") +
+    "\nreturn { buildIndex, rowBlocks, MAX_PROSE, MAX_SVC, mdFence, defuseProse, escSummary, sessionTitle, exportMeta, exportCounts, exportMarkdown, exportFileName };",
+)();
 
 const asst = (...content) => ({ type: "assistant", message: { role: "assistant", content }, timestamp: "2026-04-21T10:00:00.000Z" });
 const blocksOf = (r, opts) => T.rowBlocks(r, T.buildIndex([r]), opts);
@@ -68,4 +73,177 @@ test("a result with the CLI's patch is a diff block with its own heading", () =>
   assert.equal(b.body, "@@ -1,1 +1,1 @@\n-old\n+new");
   assert.ok(b.summary.startsWith("📝 diff"), b.summary);
   assert.ok(b.text.endsWith("File updated"));
+});
+
+// ---- Markdown builder ----
+const demoRows = readFileSync(new URL("../demo.jsonl", import.meta.url), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+const ALL = { thinking: true, tools: true, results: true, system: true, hooks: true, ui: true, reader: false };
+const tr = {
+  expProject: "PROJECT", expBranch: "BRANCH", expDates: "DATES", expSession: "SESSION", expResume: "RESUME", expIncluded: "INCLUDED",
+  expCount: (n, m) => `COUNT ${n}/${m}`,
+  expLost: (bad, dups, api) => `LOST bad=${bad} dups=${dups} api=${api}`,
+  expYou: "YOU",
+  filter: { thinking: "Thinking", tools: "Tools", results: "Results", system: "System", hooks: "Hooks", ui: "UI" },
+  readerMode: "Reader mode",
+};
+const mk = (rows, filters = ALL, metaOver = {}, version = "9.9.9") => {
+  const idx = T.buildIndex(rows);
+  const meta = { ...T.exportMeta(rows, null, "chat.jsonl"), ...metaOver };
+  return T.exportMarkdown(rows, idx, filters, meta, tr, version);
+};
+const pad = (n) => String(n).padStart(2, "0");
+const localStamp = (ts) => {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const localDate = (ts) => localStamp(ts).slice(0, 10);
+
+test("mdFence outruns backticks in content", () => {
+  assert.ok(T.mdFence("a ```` b").startsWith("`````\n"));
+  assert.ok(T.mdFence("x").startsWith("```\n"));
+  assert.equal(T.mdFence("x", "json"), "```json\nx\n```");
+  assert.ok(T.mdFence("a ```` b").endsWith("\n`````"));
+});
+
+test("defuseProse closes an unpaired fence", () => {
+  const out = T.defuseProse("text\n```js\ncode");
+  assert.ok(out.endsWith("\n```"), out);
+  assert.equal(T.defuseProse("text\n```js\ncode\n```"), "text\n```js\ncode\n```");
+  assert.ok(T.defuseProse("a\n````\nb\n```\nc").endsWith("\n````"), "a shorter fence does not close a longer one");
+});
+
+test("defuseProse escapes frame-breaking tags outside code only", () => {
+  assert.equal(T.defuseProse("</details> <!-- x"), "&lt;/details> &lt;!-- x");
+  assert.equal(T.defuseProse("<DETAILS open> <Summary>x</SUMMARY>"), "&lt;DETAILS open> &lt;Summary>x&lt;/SUMMARY>");
+  const code = "```\n</details> <!-- x\n```";
+  assert.equal(T.defuseProse(code), code);
+  assert.equal(T.defuseProse("<b>ok</b>"), "<b>ok</b>");
+  assert.equal(T.defuseProse("```\n<details>\n```\n<details>"), "```\n<details>\n```\n&lt;details>");
+});
+
+test("escSummary", () => {
+  assert.equal(T.escSummary("a<b>&\nc"), "a&lt;b&gt;&amp; c");
+});
+
+test("sessionTitle prefers the last customTitle, then the last aiTitle", () => {
+  assert.equal(T.sessionTitle([{ aiTitle: "A1" }, { customTitle: "C1" }, { aiTitle: "A2" }, { customTitle: "C2" }]), "C2");
+  assert.equal(T.sessionTitle([{ aiTitle: "A1" }, { aiTitle: "A2" }]), "A2");
+  assert.equal(T.sessionTitle([{ type: "user" }]), null);
+});
+
+test("full export of demo has n === m and every record with blocks", () => {
+  const idx = T.buildIndex(demoRows);
+  const { n, m } = T.exportCounts(demoRows, idx, ALL);
+  assert.equal(n, m);
+  const blocks = demoRows.reduce((s, r) => s + T.rowBlocks(r, idx, { full: true }).length, 0);
+  assert.equal(m, blocks);
+  assert.ok(m > 0);
+  const md = mk(demoRows);
+  assert.ok(md.includes("### 👤 YOU · "));
+  assert.ok(md.includes("### 🤖 Claude · "));
+  assert.ok(md.includes(`COUNT ${n}/${m}`));
+  assert.ok(md.includes("claude-code-chat-viewer v9.9.9"));
+});
+
+test("reader mode keeps only dialogue and dividers", () => {
+  const rows = [
+    { type: "user", message: { role: "user", content: "hello" }, timestamp: "2026-04-21T10:00:00.000Z" },
+    asst({ type: "thinking", thinking: "hmm" }, { type: "tool_use", id: "t1", name: "Zzz", input: {} }, { type: "text", text: "answer" }),
+    { type: "system", subtype: "compact_boundary", compactMetadata: { trigger: "auto", preTokens: 1000 }, timestamp: "2026-04-21T10:05:00.000Z" },
+  ];
+  const md = mk(rows, { ...ALL, reader: true });
+  assert.ok(!md.includes("<details>"));
+  assert.ok(md.includes("### 👤") && md.includes("### 🤖"));
+  assert.ok(md.includes("answer") && !md.includes("hmm"));
+  const body = md.slice(md.indexOf("\n---\n") + 5);
+  assert.ok(/^---$/m.test(body), "a divider line in the body");
+  assert.ok(/^\*.*compact.*\*$/m.test(body), "divider text in italics");
+  const { n, m } = T.exportCounts(rows, T.buildIndex(rows), { ...ALL, reader: true });
+  assert.ok(n < m);
+});
+
+test("filters drop kinds", () => {
+  const withTools = mk(demoRows);
+  assert.ok(/<summary>🖥️ Shell/.test(withTools), "demo has tool summaries");
+  const f = { ...ALL, tools: false };
+  const md = mk(demoRows, f);
+  assert.ok(!/<summary>🖥️|<summary>📖/.test(md));
+  const { n, m } = T.exportCounts(demoRows, T.buildIndex(demoRows), f);
+  assert.ok(n < m);
+  assert.ok(md.includes("INCLUDED: Thinking, Results, System, Hooks, UI"));
+  assert.ok(mk(demoRows, { ...ALL, reader: true }).includes("INCLUDED: Reader mode"));
+});
+
+test("text is not truncated", () => {
+  const long = "word ".repeat(5000);
+  const md = mk([asst({ type: "text", text: long })]);
+  assert.ok(md.includes(long));
+});
+
+test("a block with a body but no summary is labelled by its kind; summary and fenced body", () => {
+  const rows = [
+    asst({ type: "tool_use", id: "t1", name: "Zzz", input: { a: "```" } }),
+    { type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "out\n```x" }] } },
+    asst({ type: "thinking", thinking: "plan </details> here" }),
+  ];
+  const md = mk(rows);
+  assert.ok(md.includes("<summary>🔧 Zzz"), md);
+  assert.ok(md.includes("<summary>Results</summary>"), md);
+  assert.ok(md.includes("````\nout\n```x\n````"), "result fenced longer than its content");
+  assert.ok(md.includes('```json\n{"a":"```"}\n````') || md.includes('````json\n{"a":"```"}\n````'), md);
+  assert.ok(md.includes("<summary>Thinking</summary>\n\nplan &lt;/details> here\n\n</details>"), md);
+});
+
+test("a prose block cannot break the frame", () => {
+  const md = mk([asst({ type: "text", text: "see </details> and <!--\n```js\nopen" })]);
+  assert.ok(!md.includes("</details>"));
+  assert.ok(md.trimEnd().includes("&lt;/details>"));
+  assert.ok(md.trimEnd().endsWith("```"), "the open fence is closed");
+});
+
+test("header omits missing fields", () => {
+  const rows = [{ type: "assistant", message: { content: [{ type: "text", text: "hi" }] } }];
+  const md = mk(rows);
+  for (const k of ["PROJECT", "SESSION", "RESUME", "DATES", "BRANCH"]) assert.ok(!md.includes(k + ":"), k);
+  assert.ok(md.startsWith("# chat.jsonl\n"));
+  assert.ok(md.includes("### 🤖 Claude\n") || md.includes("### 🤖 Claude\r"), "no time → no dot");
+});
+
+test("header shows what the file knows", () => {
+  const rows = [
+    { type: "custom-title", customTitle: "My <talk>" },
+    { type: "user", message: { role: "user", content: "hello" }, sessionId: "abc-1", cwd: "/p/x", gitBranch: "feat/x", timestamp: "2026-04-21T10:00:00.000Z" },
+    { ...asst({ type: "text", text: "hi" }), timestamp: "2026-04-21T11:30:00.000Z" },
+  ];
+  const md = mk(rows);
+  assert.ok(md.startsWith("# My &lt;talk&gt;\n"), md);
+  assert.ok(md.includes("- PROJECT: `/p/x` · BRANCH: `feat/x`"));
+  assert.ok(md.includes("- SESSION: `abc-1`"));
+  assert.ok(md.includes("- RESUME: `cd '/p/x' && claude --resume abc-1`"));
+  const off = -new Date("2026-04-21T10:00:00.000Z").getTimezoneOffset();
+  const tz = `UTC${off < 0 ? "-" : "+"}${pad(Math.floor(Math.abs(off) / 60))}:${pad(Math.abs(off) % 60)}`;
+  assert.ok(md.includes(`- DATES: ${localStamp("2026-04-21T10:00:00.000Z")} → ${localStamp("2026-04-21T11:30:00.000Z")} (${tz})`), md);
+  assert.ok(md.includes(`### 👤 YOU · ${localStamp("2026-04-21T10:00:00.000Z")}\nhello`));
+  const m = T.exportMeta(rows, { bad: 1, dups: 2, apiReq: 3 }, "f.jsonl");
+  assert.deepEqual([m.title, m.fname, m.cwd, m.branch, m.sessionId, m.bad, m.dups, m.apiReq], ["My <talk>", "f.jsonl", "/p/x", "feat/x", "abc-1", 1, 2, 3]);
+});
+
+test("a path with backticks stays inside its code span", () => {
+  const md = mk([{ type: "user", message: { role: "user", content: "x" }, cwd: "/p/a`b", sessionId: "s1" }]);
+  assert.ok(md.includes("- PROJECT: `` /p/a`b ``"), md);
+});
+
+test("lost-on-read line only when non-zero", () => {
+  assert.ok(mk(demoRows, ALL, { bad: 2 }).includes("LOST bad=2 dups=0 api=0"));
+  assert.ok(!mk(demoRows, ALL, { bad: 0, dups: 0, apiReq: 0 }).includes("LOST"));
+});
+
+test("exportFileName", () => {
+  assert.equal(T.exportFileName({ firstTs: "2026-12-02T05:00:00Z", title: "Экспорт: v2 / тест" }), `${localDate("2026-12-02T05:00:00Z")}-v2.md`);
+  assert.equal(T.exportFileName({ firstTs: "2026-12-02T05:00:00Z", sessionId: "abc-1" }), `${localDate("2026-12-02T05:00:00Z")}-session-abc-1.md`);
+  assert.equal(T.exportFileName({ fname: "chat.final.jsonl" }), "chat-final.md");
+  assert.equal(T.exportFileName({ title: "Привет" }), "session.md");
+  assert.equal(T.exportFileName({}), "session.md");
+  const long = T.exportFileName({ title: "a".repeat(200) });
+  assert.equal(long, "a".repeat(80) + ".md");
 });

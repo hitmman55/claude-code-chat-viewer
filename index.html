@@ -2747,6 +2747,168 @@
       }
       // ===== end rules =====
 
+      // ===== export =====
+      // The session as a Markdown file: header, then one piece per feed block. Pure functions —
+      // the dialog, the language dictionary (t) and the download live in the page.
+
+      // A fence of backticks longer than any run in the text, so the text cannot close it.
+      function mdFence(text, lang = "") {
+        const runs = toStr(text).match(/`+/g) ?? [];
+        const f = "`".repeat(Math.max(3, ...runs.map((x) => x.length + 1)));
+        return `${f}${lang}\n${toStr(text)}\n${f}`;
+      }
+
+      // Inline code that survives backticks in the text (CommonMark: longer delimiter, padded).
+      function mdCode(s) {
+        const t = toStr(s).replace(/\s+/g, " ");
+        const runs = t.match(/`+/g) ?? [];
+        if (!runs.length) return `\`${t}\``;
+        const d = "`".repeat(Math.max(...runs.map((x) => x.length)) + 1);
+        return `${d} ${t} ${d}`;
+      }
+
+      // Prose of a message into the file: the markup that would break the surrounding
+      // <details> frame or hide text (<!--, <details>, <summary>) outside code loses its "<";
+      // an unclosed code fence is closed at the end so it cannot swallow what follows.
+      function defuseProse(text) {
+        const lines = toStr(text).split("\n");
+        let open = null; // { ch, len } of the fence being inside
+        for (let i = 0; i < lines.length; i++) {
+          const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(lines[i]);
+          if (open) {
+            if (fence && fence[1][0] === open.ch && fence[1].length >= open.len && !fence[2].trim()) open = null;
+            continue;
+          }
+          if (fence && !(fence[1][0] === "`" && fence[2].includes("`"))) {
+            open = { ch: fence[1][0], len: fence[1].length };
+            continue;
+          }
+          lines[i] = lines[i].replace(/<(?=!--|\/?details|\/?summary)/gi, "&lt;");
+        }
+        if (open) lines.push(open.ch.repeat(open.len));
+        return lines.join("\n");
+      }
+
+      // Text of one line for <summary> and headings: no markup, no line breaks.
+      const escSummary = (s) =>
+        toStr(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/\s*\n\s*/g, " ");
+
+      // The last explicit title the session got: renamed by hand, else made by the CLI.
+      function sessionTitle(rows) {
+        for (const key of ["customTitle", "aiTitle"])
+          for (let i = rows.length - 1; i >= 0; i--) {
+            const v = rows[i]?.[key];
+            if (typeof v === "string" && v.trim()) return v.trim();
+          }
+        return null;
+      }
+
+      // What the header and the file name need; missing → null / 0. tri: the reading counts.
+      function exportMeta(rows, tri, fname) {
+        const first = (key) => {
+          const r = rows.find((x) => typeof x?.[key] === "string" && x[key]);
+          return r ? r[key] : null;
+        };
+        const stamps = rows.map((r) => r?.timestamp).filter((x) => typeof x === "string" && !Number.isNaN(Date.parse(x)));
+        return {
+          title: sessionTitle(rows),
+          fname: fname ?? null,
+          cwd: first("cwd"),
+          branch: first("gitBranch"),
+          sessionId: first("sessionId"),
+          firstTs: stamps[0] ?? null,
+          lastTs: stamps[stamps.length - 1] ?? null,
+          resume: resumeCommand(rows),
+          bad: tri?.bad ?? 0,
+          dups: tri?.dups ?? 0,
+          apiReq: tri?.apiReq ?? 0,
+        };
+      }
+
+      // Local browser time, YYYY-MM-DD HH:MM; null for a bad stamp.
+      function localStamp(ts) {
+        const d = new Date(ts);
+        if (typeof ts !== "string" || Number.isNaN(d.getTime())) return null;
+        const p = (n) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+      }
+      function utcOffset(ts) {
+        const off = -new Date(ts).getTimezoneOffset();
+        const a = Math.abs(off);
+        return `UTC${off < 0 ? "-" : "+"}${String(Math.floor(a / 60)).padStart(2, "0")}:${String(a % 60).padStart(2, "0")}`;
+      }
+
+      // The filters in the order of the toolbar (FILTERS lives with the DOM refs, which tests do not load).
+      const EXPORT_KINDS = ["thinking", "tools", "results", "system", "hooks", "ui"];
+      // The filter a block kind belongs to ("tool-use" → "tools"), or null.
+      const filterOfKind = (kind) => {
+        const cls = toStr(kind).split(/\s+/);
+        return Object.keys(FILTER_CLASSES).find((k) => FILTER_CLASSES[k].some((c) => cls.includes(c))) ?? null;
+      };
+
+      // n: blocks the filters let into the file; m: all blocks the session has.
+      function exportCounts(rows, index, filters) {
+        let n = 0;
+        let m = 0;
+        for (const r of rows)
+          for (const b of rowBlocks(r, index, { full: true })) {
+            m++;
+            if (kindVisible(b.kind, filters)) n++;
+          }
+        return { n, m };
+      }
+
+      function exportMarkdown(rows, index, filters, meta, t, version) {
+        const head = [`# ${escSummary(meta.title ?? meta.fname ?? "")}`, ""];
+        const line = (s) => head.push(`- ${s}`);
+        if (meta.cwd || meta.branch)
+          line([meta.cwd && `${t.expProject}: ${mdCode(meta.cwd)}`, meta.branch && `${t.expBranch}: ${mdCode(meta.branch)}`].filter(Boolean).join(" · "));
+        const a = localStamp(meta.firstTs);
+        if (a) line(`${t.expDates}: ${a} → ${localStamp(meta.lastTs) ?? a} (${utcOffset(meta.firstTs)})`);
+        if (meta.sessionId) line(`${t.expSession}: ${mdCode(meta.sessionId)}`);
+        if (meta.resume) line(`${t.expResume}: ${mdCode(meta.resume)}`);
+        const kinds = filters.reader ? t.readerMode : EXPORT_KINDS.filter((k) => filters[k]).map((k) => t.filter[k]).join(", ") || "—";
+        const { n, m } = exportCounts(rows, index, filters);
+        line(`${t.expIncluded}: ${kinds} · ${t.expCount(n, m)}`);
+        if (meta.bad || meta.dups || meta.apiReq) line(t.expLost(meta.bad, meta.dups, meta.apiReq));
+        if (version) line(`claude-code-chat-viewer v${version}`);
+        const parts = [head.join("\n"), "---"];
+        for (const r of rows) {
+          const when = localStamp(r?.timestamp);
+          for (const b of rowBlocks(r, index, { full: true })) {
+            if (!kindVisible(b.kind, filters)) continue;
+            const cls = b.kind.split(/\s+/);
+            const label = b.summary ?? (t.filter[filterOfKind(b.kind)] || b.kind);
+            if (cls.includes("divider")) {
+              parts.push(`---\n\n*${escSummary(b.summary ?? b.body)}*`);
+            } else if (cls.includes("user") || cls.includes("assistant")) {
+              const who = cls.includes("user") ? `👤 ${t.expYou}` : "🤖 Claude";
+              const prose = defuseProse(b.summary ? `${b.summary}\n\n${b.body}` : b.body);
+              parts.push(`### ${who}${when ? ` · ${when}` : ""}\n${prose}`);
+            } else if (!b.body) {
+              parts.push(`> ${escSummary(label)}`);
+            } else {
+              const body = cls.includes("thinking") ? defuseProse(b.body) : mdFence(b.body, b.lang);
+              parts.push(`<details><summary>${escSummary(label)}</summary>\n\n${body}\n\n</details>`);
+            }
+          }
+        }
+        return `${parts.join("\n\n")}\n`;
+      }
+
+      // YYYY-MM-DD-<slug>.md: the date is local (as in the header), the slug is Latin only.
+      function exportFileName(meta) {
+        const d = localStamp(meta.firstTs)?.slice(0, 10);
+        const base = meta.title ?? (meta.sessionId ? `session-${meta.sessionId}` : toStr(meta.fname).replace(/\.[^.]*$/, ""));
+        const slug = base.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 80).replace(/-+$/, "") || "session";
+        return `${d ? `${d}-` : ""}${slug}.md`;
+      }
+      // ===== end export =====
+
       // stale(): a newer load took the feed — stop reading (two big files would mean twice the memory).
       async function parseFile(f, stale = () => false) {
         const tri = newTriage();
