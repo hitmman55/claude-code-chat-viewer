@@ -866,6 +866,8 @@
           expCopy: "Copy",
           expBusy: "Building…",
           expYou: "You",
+          expFailed: "this record could not be exported",
+          expFailedN: (n) => `records that could not be exported: ${n}`,
           expKB: "KB",
           expMB: "MB",
           filter: {
@@ -944,6 +946,8 @@
           expCopy: "Скопировать",
           expBusy: "Собираю…",
           expYou: "Ты",
+          expFailed: "эту запись не удалось выгрузить",
+          expFailedN: (n) => `не удалось выгрузить записей: ${n}`,
           expKB: "КБ",
           expMB: "МБ",
           filter: {
@@ -1022,6 +1026,8 @@
           expCopy: "Copiar",
           expBusy: "Generando…",
           expYou: "Tú",
+          expFailed: "este registro no se pudo exportar",
+          expFailedN: (n) => `registros que no se pudieron exportar: ${n}`,
           expKB: "KB",
           expMB: "MB",
           filter: {
@@ -1101,6 +1107,8 @@
           expCopy: "Copier",
           expBusy: "Génération…",
           expYou: "Toi",
+          expFailed: "cet enregistrement n’a pas pu être exporté",
+          expFailedN: (n) => `enregistrements non exportés : ${n}`,
           expKB: "Ko",
           expMB: "Mo",
           filter: {
@@ -1179,6 +1187,8 @@
           expCopy: "复制",
           expBusy: "正在生成…",
           expYou: "你",
+          expFailed: "此记录无法导出",
+          expFailedN: (n) => `无法导出的记录：${n}`,
           expKB: "KB",
           expMB: "MB",
           filter: {
@@ -1257,6 +1267,8 @@
           expCopy: "نسخ",
           expBusy: "جارٍ التجهيز…",
           expYou: "أنت",
+          expFailed: "تعذّر تصدير هذا السجل",
+          expFailedN: (n) => `سجلات تعذّر تصديرها: ${n}`,
           expKB: "كيلوبايت",
           expMB: "ميغابايت",
           filter: {
@@ -2420,7 +2432,8 @@
       // The blocks of a record as the feed draws them. One block = one possible hit
       // (search) or one piece of the exported Markdown.
       //   Block = { kind, text, human, md, summary, body, lang }
-      //   text    the searchable text: summary and body joined, bounded as the entry shows it
+      //   text    the searchable text: summary and body joined, bounded as the entry shows it;
+      //           search only — a full block has none (a second copy of a big body for nothing)
       //   summary the block's heading line (plain text) or null; body the rest
       //   md      the body is Markdown (prose, thinking); lang "diff" | "json" for code bodies
       // full: false (search) — bounded as the feed shows it, and plain(source) → the text the
@@ -2437,8 +2450,15 @@
         };
         // human: the human wrote it ("only mine") — not the parent's task, not a command
         // parts: { summary, body, lang, md } when the block has a heading apart from the body
+        // text: a string, or a function that joins summary and body — called for search only
         const add = (kind, text, max, human = false, md = false, parts = {}) => {
-          const t = bound(text, max, md);
+          if (full) {
+            const summary = parts.summary ?? null;
+            const body = parts.body ?? toStr(typeof text === "function" ? text() : text);
+            if (summary || body) out.push({ kind, human, md: parts.md ?? md, summary, body, lang: parts.lang ?? "" });
+            return;
+          }
+          const t = bound(typeof text === "function" ? text() : text, max, md);
           if (!t) return;
           const isMd = parts.md ?? md;
           out.push({
@@ -2463,11 +2483,11 @@
           if (md) {
             const shown = bound(body, max, true);
             const summary = !s.prose && s.summary ? toStr(s.summary) : null;
-            add(kind, joinDot(summary, shown), Infinity, human, false, { summary, body: shown, md: true });
+            add(kind, () => joinDot(summary, shown), Infinity, human, false, { summary, body: shown, md: true });
           } else {
             const summary = s.summary ? toStr(s.summary) : null;
             const lang = s.body?.json != null ? "json" : "";
-            add(kind, joinDot(s.summary, body), max, human, false, { summary, body: bound(body, max, false), lang });
+            add(kind, () => joinDot(s.summary, body), max, human, false, { summary, body: bound(body, max, false), lang });
           }
         };
         if (r?.type === "user") {
@@ -2483,7 +2503,7 @@
               if (p) {
                 const diff = p.lines.map((l) => l.s).join("\n");
                 const summary = joinDot("📝 diff", p.file, `+${p.add} −${p.del}`);
-                if (full) add(kind, `${diff}\n${text}`, Infinity, false, false, { summary, body: diff, lang: "diff" });
+                if (full) add(kind, null, Infinity, false, false, { summary, body: diff, lang: "diff" });
                 else add(kind, `${diff.slice(0, MAX_SVC)}\n${safeSlice(text, 100)}`, MAX_SVC + 101, false, false, { summary, body: bound(diff, MAX_SVC), lang: "diff" });
               } else add(kind, text, MAX_SVC);
             } else if (it.type === "images") add(it.meta ? "meta" : "user", it.blocks.map((b) => imageInfo(b).label).join("\n"), MAX_SVC, !it.meta);
@@ -2507,7 +2527,7 @@
                 const hint = taskHint(b, idx) ?? Object.entries(i).slice(0, 2).map(([k, v]) => `${k}=${safeSlice(toStr(v), 40)}`).join(" · ");
                 const summary = `${friendlyToolName(b.name)} · ${hint}`;
                 const body = full ? toStr(b.input) : safeSlice(toStr(b.input), MAX_SVC);
-                add("tool-use", `${summary}\n${body}`, MAX_SVC * 2, false, false, { summary, body, lang: "json" });
+                add("tool-use", () => `${summary}\n${body}`, MAX_SVC * 2, false, false, { summary, body, lang: "json" });
               }
             } else if (it.type === "fallback") add("system", it.summary, MAX_SVC);
             else add("ui", toStr(it.block), MAX_SVC, false, false, { lang: "json" });
@@ -3167,56 +3187,120 @@
         return Object.keys(FILTER_CLASSES).find((k) => FILTER_CLASSES[k].some((c) => cls.includes(c))) ?? null;
       };
 
-      // n: records with a block the filters let into the file; m: records with a block under
-      // all filters on (a record = one row of the transcript, however many blocks it draws).
-      function exportCounts(rows, index, filters) {
-        const all = { thinking: true, tools: true, results: true, system: true, hooks: true, ui: true, reader: false };
+      const countNl = (s) => {
+        let n = 0;
+        for (let i = s.indexOf("\n"); i !== -1; i = s.indexOf("\n", i + 1)) n++;
+        return n;
+      };
+
+      // The whole file in one pass over the records → { md, n, m, failed, secrets }.
+      //   n, m     records with a block the filters let into the file / with any block at all
+      //            (= under all filters on); a record = one row of the transcript, however many
+      //            blocks it draws
+      //   failed   records that threw: each is one "⚠" line in the file, the header counts them
+      //   secrets  [{ line, sample }] — what looks like a key: the 1-based line of the file where
+      //            it starts (newlines are counted as "\n"; a lone CR inside a text is a line
+      //            ending to a Markdown reader but not here, so there the line is approximate)
+      // redact: the mark that replaces each hit, or null to keep it. Every raw piece (header
+      // value, title, summary, body, prose) is searched and redacted on its own, before any
+      // markup is added around it — a match can never take a fence or a tag with it.
+      function exportMarkdown(rows, index, filters, meta, t, version, { redact = null } = {}) {
+        let hits = []; // where clean() records: the header's, then the body's
+        // raw → text for the file; its hits are at line `at` + the newlines before them (flat:
+        // a one-line value — escSummary/mdCode fold its line breaks — all hits on line `at`)
+        const clean = (raw, at, flat = false) => {
+          const text = toStr(raw);
+          const spans = secretSpans(text);
+          if (!spans.length) return text;
+          let out = "";
+          let pos = 0;
+          let line = at;
+          let nl = flat ? -1 : text.indexOf("\n");
+          for (const [a, b] of spans) {
+            for (; nl !== -1 && nl < a; nl = text.indexOf("\n", nl + 1)) line++;
+            hits.push({ line, sample: secretSample(text, a) });
+            if (redact == null) continue;
+            out += text.slice(pos, a) + redact;
+            for (; nl !== -1 && nl < b; nl = text.indexOf("\n", nl + 1)); // gone with the match
+            pos = b;
+          }
+          return redact == null ? text : out + text.slice(pos);
+        };
+
+        // Header: "# title", a blank line, then one "- " line each from line 3.
+        const head = [];
+        const at = () => head.length + 3;
+        const title = escSummary(clean(meta.title ?? meta.fname ?? "", 1, true));
+        if (meta.cwd || meta.branch) {
+          const l = at();
+          head.push(`- ${[meta.cwd && `${t.expProject}: ${mdCode(clean(meta.cwd, l, true))}`, meta.branch && `${t.expBranch}: ${mdCode(clean(meta.branch, l, true))}`].filter(Boolean).join(" · ")}`);
+        }
+        const a = localStamp(meta.firstTs);
+        if (a) head.push(`- ${t.expDates}: ${a} → ${localStamp(meta.lastTs) ?? a} (${utcOffset(meta.firstTs)})`);
+        if (meta.sessionId) head.push(`- ${t.expSession}: ${mdCode(clean(meta.sessionId, at(), true))}`);
+        if (meta.resume) head.push(`- ${t.expResume}: ${mdCode(clean(meta.resume, at(), true))}`);
+        const headHits = hits;
+
+        // Body: pieces joined by a blank line; `rel` is the line of the next piece counted from
+        // the first one (the header's length is added at the end).
+        hits = [];
+        const parts = [];
+        let rel = 0;
+        const push = (piece) => {
+          parts.push(piece);
+          rel += countNl(piece) + 2;
+        };
+        const piece = (b, when) => {
+          const cls = b.kind.split(/\s+/);
+          if (cls.includes("divider")) return `---\n\n*${escSummary(clean(b.summary ?? b.body, rel + 2, true))}*`;
+          if (cls.includes("user") || cls.includes("assistant")) {
+            const who = cls.includes("user") ? `👤 ${t.expYou}` : "🤖 Claude";
+            let prose = clean(b.summary || b.body, rel + 1);
+            if (b.summary) prose += `\n\n${clean(b.body, rel + 1 + countNl(prose) + 2)}`;
+            return `### ${who}${when ? ` · ${when}` : ""}\n${defuseProse(prose)}`;
+          }
+          const label = escSummary(b.summary != null ? clean(b.summary, rel, true) : t.filter[filterOfKind(b.kind)] || b.kind);
+          if (!b.body) return `> ${label}`;
+          const body = cls.includes("thinking") ? defuseProse(clean(b.body, rel + 2)) : mdFence(clean(b.body, rel + 3), b.lang);
+          return `<details><summary>${label}</summary>\n\n${body}\n\n</details>`;
+        };
         let n = 0;
         let m = 0;
+        let failed = 0;
         for (const r of rows) {
-          const blocks = rowBlocks(r, index, { full: true });
-          if (blocks.some((b) => kindVisible(b.kind, all))) m++;
-          if (blocks.some((b) => kindVisible(b.kind, filters))) n++;
-        }
-        return { n, m };
-      }
-
-      function exportMarkdown(rows, index, filters, meta, t, version) {
-        const head = [`# ${escSummary(meta.title ?? meta.fname ?? "")}`, ""];
-        const line = (s) => head.push(`- ${s}`);
-        if (meta.cwd || meta.branch)
-          line([meta.cwd && `${t.expProject}: ${mdCode(meta.cwd)}`, meta.branch && `${t.expBranch}: ${mdCode(meta.branch)}`].filter(Boolean).join(" · "));
-        const a = localStamp(meta.firstTs);
-        if (a) line(`${t.expDates}: ${a} → ${localStamp(meta.lastTs) ?? a} (${utcOffset(meta.firstTs)})`);
-        if (meta.sessionId) line(`${t.expSession}: ${mdCode(meta.sessionId)}`);
-        if (meta.resume) line(`${t.expResume}: ${mdCode(meta.resume)}`);
-        const kinds = filters.reader ? t.readerMode : EXPORT_KINDS.filter((k) => filters[k]).map((k) => t.filter[k]).join(", ") || "—";
-        const { n, m } = exportCounts(rows, index, filters);
-        line(`${t.expIncluded}: ${kinds} · ${t.expCount(n, m)}`);
-        if (meta.bad || meta.dups || meta.apiReq) line(t.expLost(meta.bad, meta.dups, meta.apiReq));
-        if (version) line(`claude-code-chat-viewer v${version}`);
-        const parts = [head.join("\n"), "---"];
-        for (const r of rows) {
-          const when = localStamp(r?.timestamp);
-          for (const b of rowBlocks(r, index, { full: true })) {
-            if (!kindVisible(b.kind, filters)) continue;
-            const cls = b.kind.split(/\s+/);
-            const label = b.summary ?? (t.filter[filterOfKind(b.kind)] || b.kind);
-            if (cls.includes("divider")) {
-              parts.push(`---\n\n*${escSummary(b.summary ?? b.body)}*`);
-            } else if (cls.includes("user") || cls.includes("assistant")) {
-              const who = cls.includes("user") ? `👤 ${t.expYou}` : "🤖 Claude";
-              const prose = defuseProse(b.summary ? `${b.summary}\n\n${b.body}` : b.body);
-              parts.push(`### ${who}${when ? ` · ${when}` : ""}\n${prose}`);
-            } else if (!b.body) {
-              parts.push(`> ${escSummary(label)}`);
-            } else {
-              const body = cls.includes("thinking") ? defuseProse(b.body) : mdFence(b.body, b.lang);
-              parts.push(`<details><summary>${escSummary(label)}</summary>\n\n${body}\n\n</details>`);
+          const undo = { parts: parts.length, rel, hits: hits.length };
+          try {
+            const blocks = rowBlocks(r, index, { full: true });
+            const when = localStamp(r?.timestamp);
+            let shown = false;
+            for (const b of blocks) {
+              if (!kindVisible(b.kind, filters)) continue;
+              shown = true;
+              push(piece(b, when));
             }
+            if (blocks.length) m++; // every block is visible with all filters on
+            if (shown) n++;
+          } catch (err) {
+            // like the feed: one broken record must not take the file with it — and never silently
+            console.warn("export: record failed", err);
+            parts.length = undo.parts;
+            rel = undo.rel;
+            hits.length = undo.hits;
+            failed++;
+            push(`> ⚠ ${t.expFailed}`);
           }
         }
-        return `${parts.join("\n\n")}\n`;
+
+        const kinds = filters.reader ? t.readerMode : EXPORT_KINDS.filter((k) => filters[k]).map((k) => t.filter[k]).join(", ") || "—";
+        head.push(`- ${t.expIncluded}: ${kinds} · ${t.expCount(n, m)}`);
+        if (failed) head.push(`- ⚠ ${t.expFailedN(failed)}`);
+        if (meta.bad || meta.dups || meta.apiReq) head.push(`- ${t.expLost(meta.bad, meta.dups, meta.apiReq)}`);
+        if (version) head.push(`- claude-code-chat-viewer v${version}`);
+        const header = [`# ${title}`, "", ...head].join("\n");
+        // header, blank, "---", blank, first piece
+        const base = countNl(header) + 5;
+        for (const h of hits) h.line += base;
+        return { md: `${[header, "---", ...parts].join("\n\n")}\n`, n, m, failed, secrets: headHits.concat(hits) };
       }
 
       // YYYY-MM-DD-<slug>.md: the date is local (as in the header), the slug is Latin only.
@@ -4046,7 +4130,7 @@
       // (loadSeq: a language switch keeps it, every new load bumps it), never by its rows — a held
       // reference would keep a closed session's records in memory.
       let xpLast = { seq: -1, ms: 0 };
-      let xpCache = null; // { key, seq, md, hits, n, m, name } — the Markdown of one filter set and language
+      let xpCache = null; // { key, seq, md, hits, n, m, name } — the Markdown of one filter set, language and redact box
       let xpOut = null; // what download and copy hand out
       let xpCopyTimer = 0;
 
@@ -4083,7 +4167,16 @@
 
       function xpReady(ready) {
         xpDownload.disabled = xpCopy.disabled = !ready;
-        if (ready) xpBusy.hidden = true;
+      }
+
+      // A build that still threw (the builder already survives a bad record): say so in the
+      // dialog; nothing to hand out, Close and Esc keep working.
+      function xpFail(err) {
+        console.warn("export build failed", err);
+        xpCache = xpOut = null;
+        xpWill.textContent = `⚠ ${toStr(err?.message ?? err)}`;
+        xpName.textContent = "";
+        xpSecrets.hidden = true;
       }
 
       function xpRebuild() {
@@ -4096,31 +4189,40 @@
         xpBusy.hidden = !slow;
         const run = () => {
           if (gen !== xpGen || !xp.open) return; // closed while waiting; its close event resets the flags
+          let ok = false;
           try {
             xpBuild();
+            ok = true;
+          } catch (err) {
+            xpFail(err);
           } finally {
             xpBuilding = false;
           }
           if (xpAgain) xpRebuild();
-          else xpReady(true);
+          else {
+            xpBusy.hidden = true;
+            xpReady(ok);
+          }
         };
         // the "building" line gets a frame to paint before the page is busy
         if (slow) requestAnimationFrame(() => setTimeout(run));
         else setTimeout(run);
       }
 
+      // Redaction happens inside the build (before markup), so the redact box is part of the key.
       function xpBuild() {
         const t0 = performance.now();
         const f = xpFilters();
-        const key = `${locale} ${JSON.stringify(f)}`;
+        const redact = xpRedact.checked;
+        const key = `${locale} ${redact} ${JSON.stringify(f)}`;
         if (xpCache?.key !== key || xpCache.seq !== loadSeq) {
+          xpCache = xpOut = null; // the old text is not held through the new build
           const meta = exportMeta(state.rows, state.tri, state.fname);
-          const md = exportMarkdown(state.rows, state.index, f, meta, L(), VERSION);
-          const { n, m } = exportCounts(state.rows, state.index, f);
-          xpCache = { key, seq: loadSeq, md, n, m, hits: findSecrets(md), name: exportFileName(meta) };
+          const res = exportMarkdown(state.rows, state.index, f, meta, L(), VERSION, { redact: redact ? L().expRedacted : null });
+          xpCache = { key, seq: loadSeq, md: res.md, n: res.n, m: res.m, hits: res.secrets, name: exportFileName(meta) };
           xpLast = { seq: loadSeq, ms: performance.now() - t0 };
         }
-        xpOut = xpRedact.checked ? redactSecrets(xpCache.md, L().expRedacted) : xpCache.md;
+        xpOut = xpCache.md;
         xpShowBuild();
       }
 

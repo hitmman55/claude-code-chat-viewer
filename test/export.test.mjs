@@ -16,11 +16,12 @@ const T = new Function(
   section("triage") +
     section("rules") +
     section("export") +
-    "\nreturn { buildIndex, rowBlocks, MAX_PROSE, MAX_SVC, mdFence, mdCode, defuseProse, escSummary, sessionTitle, exportMeta, exportCounts, exportMarkdown, exportFileName, SECRET_PATTERNS, findSecrets, redactSecrets, estimateTokens };",
+    "\nreturn { buildIndex, rowBlocks, MAX_PROSE, MAX_SVC, mdFence, mdCode, defuseProse, escSummary, sessionTitle, exportMeta, exportMarkdown, exportFileName, SECRET_PATTERNS, findSecrets, redactSecrets, estimateTokens };",
 )();
 
 const asst = (...content) => ({ type: "assistant", message: { role: "assistant", content }, timestamp: "2026-04-21T10:00:00.000Z" });
 const blocksOf = (r, opts) => T.rowBlocks(r, T.buildIndex([r]), opts);
+const demoRows = readFileSync(new URL("../demo.jsonl", import.meta.url), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 
 test("rowBlocks without full matches the old search parts", () => {
   const rows = readFileSync(new URL("../demo.jsonl", import.meta.url), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
@@ -33,7 +34,7 @@ test("rowBlocks without full matches the old search parts", () => {
 test("full keeps prose past MAX_PROSE", () => {
   const r = asst({ type: "text", text: "a".repeat(25_000) });
   assert.ok(blocksOf(r)[0].text.length <= T.MAX_PROSE + 1, "bounded without full");
-  assert.equal(blocksOf(r, { full: true })[0].text.length, 25_000);
+  assert.equal(blocksOf(r, { full: true })[0].body.length, 25_000);
 });
 
 test("full keeps tool result past MAX_SVC", () => {
@@ -59,7 +60,13 @@ test("tool_use without describer splits summary and body", () => {
   assert.ok(b.summary.startsWith("🔧 Zzz"), b.summary);
   assert.equal(b.lang, "json");
   assert.equal(b.body, JSON.stringify({ a: 1 }));
-  assert.equal(b.text, `${b.summary}\n${b.body}`);
+  assert.equal(blocksOf(r)[0].text, `${b.summary}\n${b.body}`, "search reads summary and body");
+});
+
+test("full blocks carry no search text (the export does not read it)", () => {
+  const rows = [...demoRows];
+  const idx = T.buildIndex(rows);
+  for (const r of rows) for (const b of T.rowBlocks(r, idx, { full: true })) assert.equal(b.text, undefined, b.kind);
 });
 
 test("a result with the CLI's patch is a diff block with its own heading", () => {
@@ -72,24 +79,30 @@ test("a result with the CLI's patch is a diff block with its own heading", () =>
   assert.equal(b.lang, "diff");
   assert.equal(b.body, "@@ -1,1 +1,1 @@\n-old\n+new");
   assert.ok(b.summary.startsWith("📝 diff"), b.summary);
-  assert.ok(b.text.endsWith("File updated"));
+  assert.ok(blocksOf(r)[0].text.endsWith("File updated"), "search still reads the result text");
 });
 
 // ---- Markdown builder ----
-const demoRows = readFileSync(new URL("../demo.jsonl", import.meta.url), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const ALL = { thinking: true, tools: true, results: true, system: true, hooks: true, ui: true, reader: false };
 const tr = {
   expProject: "PROJECT", expBranch: "BRANCH", expDates: "DATES", expSession: "SESSION", expResume: "RESUME", expIncluded: "INCLUDED",
   expCount: (n, m) => `COUNT ${n}/${m}`,
   expLost: (bad, dups, api) => `LOST bad=${bad} dups=${dups} api=${api}`,
   expYou: "YOU",
+  expFailed: "FAILED RECORD",
+  expFailedN: (n) => `FAILED ${n}`,
   filter: { thinking: "Thinking", tools: "Tools", results: "Results", system: "System", hooks: "Hooks", ui: "UI" },
   readerMode: "Reader mode",
 };
-const mk = (rows, filters = ALL, metaOver = {}, version = "9.9.9") => {
+const build = (rows, filters = ALL, metaOver = {}, version = "9.9.9", opts) => {
   const idx = T.buildIndex(rows);
   const meta = { ...T.exportMeta(rows, null, "chat.jsonl"), ...metaOver };
-  return T.exportMarkdown(rows, idx, filters, meta, tr, version);
+  return T.exportMarkdown(rows, idx, filters, meta, tr, version, opts);
+};
+const mk = (...args) => build(...args).md;
+const counts = (rows, f) => {
+  const { n, m } = build(rows, f);
+  return { n, m };
 };
 const pad = (n) => String(n).padStart(2, "0");
 const localStamp = (ts) => {
@@ -193,8 +206,7 @@ test("a timestamp that is not a string does not break the export", () => {
     { type: "user", message: { role: "user", content: "hello" }, timestamp: { toString: 1 } },
     asst({ type: "text", text: "after" }),
   ];
-  const md = mk(rows);
-  const text = typeof md === "string" ? md : md.md;
+  const text = mk(rows);
   assert.ok(text.includes("hello") && text.includes("after"), text);
 });
 
@@ -206,7 +218,7 @@ test("sessionTitle prefers the last customTitle, then the last aiTitle", () => {
 
 test("full export of demo has n === m and every record with blocks", () => {
   const idx = T.buildIndex(demoRows);
-  const { n, m } = T.exportCounts(demoRows, idx, ALL);
+  const { n, m } = counts(demoRows, ALL);
   assert.equal(n, m);
   const withBlocks = demoRows.filter((r) => T.rowBlocks(r, idx, { full: true }).length).length;
   assert.equal(m, withBlocks);
@@ -232,7 +244,7 @@ test("reader mode keeps only dialogue and dividers", () => {
   assert.ok(/^---$/m.test(body), "a divider line in the body");
   assert.ok(/^\*.*compact.*\*$/m.test(body), "divider text in italics");
   const more = [...rows, asst({ type: "thinking", thinking: "only thoughts" })];
-  const { n, m } = T.exportCounts(more, T.buildIndex(more), { ...ALL, reader: true });
+  const { n, m } = counts(more, { ...ALL, reader: true });
   assert.ok(n < m, "a record with no dialogue is not counted in reader mode");
 });
 
@@ -242,7 +254,7 @@ test("filters drop kinds", () => {
   const f = { ...ALL, tools: false };
   const md = mk(demoRows, f);
   assert.ok(!/<summary>🖥️|<summary>📖/.test(md));
-  const { n, m } = T.exportCounts(demoRows, T.buildIndex(demoRows), f);
+  const { n, m } = counts(demoRows, f);
   assert.ok(n < m);
   assert.ok(md.includes("INCLUDED: Thinking, Results, System, Hooks, UI"));
   assert.ok(mk(demoRows, { ...ALL, reader: true }).includes("INCLUDED: Reader mode"));
@@ -325,7 +337,7 @@ test("exportFileName", () => {
 test("counts are records, not blocks", () => {
   const multi = asst({ type: "thinking", thinking: "hmm" }, { type: "tool_use", id: "t1", name: "Zzz", input: {} }, { type: "text", text: "answer" });
   const toolOnly = asst({ type: "tool_use", id: "t2", name: "Zzz", input: {} });
-  const count = (rows, f) => T.exportCounts(rows, T.buildIndex(rows), f);
+  const count = counts;
   assert.deepEqual(count([multi], ALL), { n: 1, m: 1 });
   assert.deepEqual(count([multi], { ...ALL, tools: false }), { n: 1, m: 1 });
   assert.deepEqual(count([multi, toolOnly], { ...ALL, tools: false }), { n: 1, m: 2 });
@@ -562,6 +574,137 @@ test("findSecrets is linear on one long line with many hits", () => {
   assert.ok(ms < 1000, `${Math.round(ms)} ms`);
 });
 
+// ---- One pass: redaction before markup, failed records, hit lines ----
+const user = (content, extra = {}) => ({ type: "user", message: { role: "user", content }, timestamp: "2026-04-21T10:00:00.000Z", ...extra });
+const result = (content) => user([{ type: "tool_result", tool_use_id: "t1", content }]);
+// The markup skeleton of a file: frame tags and fence lines, in order.
+const skeleton = (md) => md.split("\n").filter((l) => /^(<details>|<\/details>|`{3,}|~{3,}|### |---$)/.test(l)).map((l) => l.replace(/[^<>/`~#-].*$/, ""));
+const R = { redact: "[R]" };
+
+test("exportMarkdown returns the file, counts, failed records and hits in one result", () => {
+  const r = build(demoRows);
+  assert.deepEqual(Object.keys(r).sort(), ["failed", "m", "md", "n", "secrets"]);
+  assert.equal(typeof r.md, "string");
+  assert.equal(r.failed, 0);
+  assert.deepEqual(r.secrets, []);
+});
+
+test("redaction never takes the file's markup with it", () => {
+  const cases = {
+    "Bash summary ends in a key": [
+      asst({ type: "tool_use", id: "t1", name: "Bash", input: { command: "export API_KEY=abcdefghijklmnop" } }),
+      result("ok"),
+      asst({ type: "text", text: "NEXT ANSWER" }),
+    ],
+    "token: before a fence": [asst({ type: "text", text: "Configure the token:\n\n```typescript\nconst c = 1;\n```\n\nThen run it." }), user("NEXT")],
+    "prose ends in token: before a tool": [
+      asst({ type: "text", text: "Let me check where you store the token:" }),
+      asst({ type: "tool_use", id: "t1", name: "Grep", input: { pattern: "TOKEN" } }),
+      user("NEXT"),
+    ],
+    "key at the end of prose before a tool": [
+      asst({ type: "text", text: "token: abcdefghijklmnopqrstu" }),
+      asst({ type: "tool_use", id: "t1", name: "Grep", input: { pattern: "x" } }),
+    ],
+    "key at the end of a thinking block": [asst({ type: "thinking", thinking: "password=abcdefghijklmnopq" }), user("NEXT")],
+    "key at the end of a result": [result("secret: abcdefghijklmnopqrs"), user("NEXT")],
+    "PEM in a result": [result(pemOf("\n") + "\nafter"), user("NEXT")],
+  };
+  for (const [name, rows] of Object.entries(cases)) {
+    const raw = build(rows);
+    const red = build(rows, ALL, {}, "9.9.9", R);
+    assert.deepEqual(skeleton(red.md), skeleton(raw.md), name);
+    assert.equal(red.md.split("<summary>").length, red.md.split("</summary>").length, name);
+    assert.equal(red.secrets.length, raw.secrets.length, name);
+    assert.ok(!/abcdefghijklmnop|xxxxxxxxxx/.test(red.md), `${name}: ${red.md}`);
+    assert.ok(red.md.includes("NEXT") || !raw.md.includes("NEXT"), name);
+  }
+  const t = build(cases["token: before a fence"], ALL, {}, "9.9.9", R);
+  assert.deepEqual(t.secrets, [], "the separator's spaces do not cross a line");
+  assert.ok(t.md.includes("```typescript"));
+});
+
+test("header values are redacted before markup", () => {
+  const key = "sk-ant-" + X(30);
+  const rows = [{ type: "custom-title", customTitle: `Talk ${key}` }, user("hi", { cwd: `/p/${key}`, sessionId: "abc-1" })];
+  const red = build(rows, ALL, {}, "9.9.9", R);
+  assert.ok(red.md.startsWith("# Talk [R]\n"), red.md);
+  assert.ok(red.md.includes("- PROJECT: `/p/[R]`"), red.md);
+  assert.ok(!red.md.includes(X(10)));
+  const raw = build(rows);
+  assert.ok(raw.md.includes(key), "without redact the key stays");
+  assert.equal(raw.secrets.length, red.secrets.length);
+});
+
+test("each hit's line is the line of the file it lands on", () => {
+  const key = "ghp_" + X(34);
+  const rows = [
+    { type: "custom-title", customTitle: "T " + key },
+    user(`one\ntwo ${key}\nthree token=${X(14)} and ${key}`, { cwd: "/p/" + key, sessionId: "s1" }),
+    asst({ type: "thinking", thinking: `a\nb ${key}` }),
+    asst({ type: "tool_use", id: "t1", name: "Zzz", input: { k: key } }),
+    result(`x\n${pemOf("\n")}\ny ${key}`),
+    asst({ type: "text", text: "plain" }),
+  ];
+  for (const opts of [undefined, R]) {
+    const { md, secrets } = build(rows, ALL, {}, "9.9.9", opts);
+    const lines = md.split("\n");
+    assert.ok(secrets.length >= 9, JSON.stringify(secrets));
+    for (const h of secrets) {
+      const at = lines[h.line - 1] ?? "";
+      const want = opts ? "[R]" : h.sample.slice(0, 6);
+      assert.ok(at.includes(want), `${opts ? "redacted" : "raw"} line ${h.line}: ${JSON.stringify(at)} lacks ${want}`);
+    }
+  }
+});
+
+test("hit lines and redaction stay linear with many hits", () => {
+  const text = ("sk-" + X(30) + " ").repeat(50_000);
+  const t0 = performance.now();
+  const { md, secrets } = build([user(text), result(text)], ALL, {}, "9.9.9", R);
+  assert.equal(secrets.length, 100_000);
+  assert.ok(!md.includes(X(30)));
+  assert.ok(performance.now() - t0 < 3000, `${Math.round(performance.now() - t0)} ms`);
+});
+
+test("a record that fails is one line in the file and counted in the header", () => {
+  const bad = { type: "assistant", timestamp: "2026-04-21T10:00:00.000Z" };
+  Object.defineProperty(bad, "message", { enumerable: true, get() { throw new Error("boom"); } });
+  const rows = [user("before"), bad, asst({ type: "text", text: "after" })];
+  const idx = T.buildIndex([rows[0], rows[2]]); // the index reads every record too
+  const r = T.exportMarkdown(rows, idx, ALL, T.exportMeta(rows, null, "x"), tr, "9.9.9", R);
+  assert.equal(r.failed, 1);
+  assert.ok(r.md.includes("before") && r.md.includes("after"));
+  assert.ok(r.md.includes("\n\n> ⚠ FAILED RECORD\n\n"), r.md);
+  assert.ok(r.md.split("\n---\n")[0].includes("- ⚠ FAILED 1"), "header lists it");
+  assert.deepEqual([r.n, r.m], [2, 2], "a failed record is in neither count");
+  assert.ok(!build([user("ok")]).md.includes("FAILED"), "no line without failures");
+});
+
+test("a record that fails mid-way leaves no half of itself and no hits", () => {
+  const key = "ghp_" + X(34);
+  const r = asst({ type: "text", text: key }, { type: "text", text: "second" });
+  // the second block's text throws when read: the first block of the record was already built
+  Object.defineProperty(r.message.content[1], "text", { enumerable: true, get() { throw new Error("boom"); } });
+  const out = build([r, user("next")]);
+  assert.equal(out.failed, 1);
+  assert.ok(!out.md.includes(key), out.md);
+  assert.deepEqual(out.secrets, []);
+});
+
+test("one pass: every record's blocks are built once", () => {
+  let reads = 0;
+  const r = { type: "user", timestamp: "2026-04-21T10:00:00.000Z" };
+  Object.defineProperty(r, "message", { enumerable: true, get() { reads++; return { role: "user", content: "hello" }; } });
+  const idx = T.buildIndex([r]);
+  reads = 0;
+  T.rowBlocks(r, idx, { full: true });
+  const once = reads;
+  reads = 0;
+  T.exportMarkdown([r], idx, ALL, T.exportMeta([r], null, "x"), tr, "1");
+  assert.equal(reads, once);
+});
+
 // ---- Dictionaries ----
 // Every language has the same keys as English, nested objects (filter) included, and the
 // same shape: a function in one language is a function in all of them.
@@ -583,7 +726,7 @@ test("every I18N dictionary has the same keys", () => {
 
 test("export labels read in every language", () => {
   for (const [lang, t] of Object.entries(dicts())) {
-    const md = T.exportMarkdown(demoRows, T.buildIndex(demoRows), ALL, T.exportMeta(demoRows, { bad: 1, dups: 2, apiReq: 3 }, "demo.jsonl"), t, "9.9.9");
+    const { md } = T.exportMarkdown(demoRows, T.buildIndex(demoRows), ALL, T.exportMeta(demoRows, { bad: 1, dups: 2, apiReq: 3 }, "demo.jsonl"), t, "9.9.9");
     assert.ok(!/undefined|NaN|\[object|=>/.test(md.split("\n---\n")[0]), `${lang} header`);
     for (const s of [t.expCount(3, 7), t.expLost(1, 2, 3), t.expWillExport(3, 7, "12k", "4 KB"), t.expSecrets(2)])
       assert.ok(!/undefined|NaN|\[object/.test(s), `${lang}: ${s}`);
