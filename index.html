@@ -2913,6 +2913,64 @@
         const slug = base.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 80).replace(/-+$/, "") || "session";
         return `${d ? `${d}-` : ""}${slug}.md`;
       }
+
+      // Known secret shapes. All carry `g`; they are only ever read through matchAll (it works on a
+      // copy), so lastIndex of these shared objects stays 0 between calls.
+      const SECRET_PATTERNS = [
+        /sk-ant-[A-Za-z0-9_-]{20,}/g,
+        /sk-[A-Za-z0-9]{20,}/g,
+        /gh[pousr]_[A-Za-z0-9]{30,}/g,
+        /github_pat_[A-Za-z0-9_]{30,}/g,
+        /AKIA[0-9A-Z]{16}/g,
+        /xox[bapsr]-[A-Za-z0-9-]{10,}/g,
+        /-----BEGIN [A-Z ]*PRIVATE KEY-----/g,
+        /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
+        /Bearer [A-Za-z0-9._~+/-]{20,}=*/g,
+        /(password|passwd|token|api[_-]?key|secret)\s*[=:]\s*["']?[^\s"']{12,}/gi,
+      ];
+      // Spans of all matches, overlapping or touching ones merged into one: a hit is a hit once, and
+      // redaction never leaves a fragment of a key behind.
+      function secretSpans(text) {
+        const raw = [];
+        for (const re of SECRET_PATTERNS) for (const m of text.matchAll(re)) raw.push([m.index, m.index + m[0].length]);
+        raw.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+        const out = [];
+        for (const [start, end] of raw) {
+          const last = out[out.length - 1];
+          if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+          else out.push([start, end]);
+        }
+        return out;
+      }
+      // One entry per hit: 1-based line of its start and a masked sample (6 chars + …, never the tail).
+      function findSecrets(text) {
+        const hits = [];
+        let line = 1;
+        let pos = 0;
+        for (const [start] of secretSpans(text)) {
+          for (let i = text.indexOf("\n", pos); i !== -1 && i < start; i = text.indexOf("\n", pos)) {
+            line++;
+            pos = i + 1;
+          }
+          hits.push({ line, sample: `${text.slice(start, start + 6)}…` });
+        }
+        return hits;
+      }
+      function redactSecrets(text, mark) {
+        let out = "";
+        let pos = 0;
+        for (const [start, end] of secretSpans(text)) {
+          out += text.slice(pos, start) + mark;
+          pos = end;
+        }
+        return out + text.slice(pos);
+      }
+      // Rough: ~4 ASCII chars or ~1.6 other chars per token.
+      function estimateTokens(text) {
+        let ascii = 0;
+        for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) < 128) ascii++;
+        return Math.ceil(ascii / 4 + (text.length - ascii) / 1.6);
+      }
       // ===== end export =====
 
       // stale(): a newer load took the feed — stop reading (two big files would mean twice the memory).

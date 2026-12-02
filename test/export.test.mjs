@@ -16,7 +16,7 @@ const T = new Function(
   section("triage") +
     section("rules") +
     section("export") +
-    "\nreturn { buildIndex, rowBlocks, MAX_PROSE, MAX_SVC, mdFence, defuseProse, escSummary, sessionTitle, exportMeta, exportCounts, exportMarkdown, exportFileName };",
+    "\nreturn { buildIndex, rowBlocks, MAX_PROSE, MAX_SVC, mdFence, defuseProse, escSummary, sessionTitle, exportMeta, exportCounts, exportMarkdown, exportFileName, SECRET_PATTERNS, findSecrets, redactSecrets, estimateTokens };",
 )();
 
 const asst = (...content) => ({ type: "assistant", message: { role: "assistant", content }, timestamp: "2026-04-21T10:00:00.000Z" });
@@ -265,4 +265,87 @@ test("defuseProse reads CRLF fences", () => {
   assert.ok(open.includes("\r\n<details>"), "inside the CRLF fence it is untouched");
   const closed = "a\r\n```\r\n<!-- x\r\n```\r\n<details>";
   assert.equal(T.defuseProse(closed), "a\r\n```\r\n<!-- x\r\n```\r\n&lt;details>");
+});
+
+const X = (n) => "x".repeat(n);
+const FAKE_KEY = "sk-ant-" + X(30);
+
+test("known formats are found", () => {
+  const samples = [
+    "sk-ant-" + X(30),
+    "sk-" + X(30),
+    "ghp_" + X(34),
+    "github_pat_" + X(40),
+    "AKIA" + "X".repeat(16),
+    "xoxb-" + X(15),
+    "-----BEGIN RSA PRIVATE KEY-----",
+    "eyJ" + X(12) + "." + X(12) + "." + X(12),
+    "Authorization: Bearer " + X(30),
+    "password = " + X(14),
+    "API_KEY: '" + X(14) + "'",
+  ];
+  for (const [i, sample] of samples.entries()) {
+    const text = `line one\nline two\n${"pad ".repeat(i)}${sample}\nlast`;
+    const hits = T.findSecrets(text);
+    assert.equal(hits.length, 1, `sample ${i}: ${sample} -> ${JSON.stringify(hits)}`);
+    assert.equal(hits[0].line, 3, `sample ${i}`);
+  }
+  assert.equal(T.SECRET_PATTERNS.length, 10);
+  assert.ok(T.SECRET_PATTERNS.every((re) => re.global));
+});
+
+test("key at line start, line end and inside escaped JSON", () => {
+  const key = FAKE_KEY;
+  assert.equal(T.findSecrets(`${key} tail`).length, 1);
+  assert.equal(T.findSecrets(`head ${key}`).length, 1);
+  const json = JSON.stringify({ cmd: "export K=" + key + "\nnext" });
+  assert.ok(json.includes("\\n"), "newline is escaped");
+  assert.equal(T.findSecrets(json).length, 1);
+});
+
+test("sample is masked", () => {
+  const [h] = T.findSecrets("a " + FAKE_KEY);
+  assert.ok(h.sample.length <= 7, h.sample);
+  assert.equal(h.sample, "sk-ant…");
+  assert.ok(!h.sample.includes(X(5)));
+});
+
+test("overlapping matches from different patterns are one hit", () => {
+  const text = "token=" + FAKE_KEY + " and " + FAKE_KEY;
+  const hits = T.findSecrets(text);
+  assert.equal(hits.length, 2);
+  const out = T.redactSecrets(text, "[R]");
+  assert.equal(out, "[R] and [R]");
+  assert.deepEqual(T.findSecrets(out), []);
+});
+
+test("redact replaces every match", () => {
+  const text = `a ${FAKE_KEY}\nb ghp_${X(34)}\npassword: ${X(15)}\nc AKIA${"X".repeat(16)}`;
+  const n = T.findSecrets(text).length;
+  assert.equal(n, 4);
+  const out = T.redactSecrets(text, "[R]");
+  assert.deepEqual(T.findSecrets(out), []);
+  assert.equal(out.split("[R]").length - 1, n);
+  assert.ok(!out.includes(X(10)));
+});
+
+test("repeated calls do not leak regex state", () => {
+  const text = "x " + FAKE_KEY;
+  for (let i = 0; i < 3; i++) assert.equal(T.findSecrets(text).length, 1);
+  assert.equal(T.redactSecrets(text, "[R]"), "x [R]");
+  assert.equal(T.redactSecrets(text, "[R]"), "x [R]");
+  assert.ok(T.SECRET_PATTERNS.every((re) => re.lastIndex === 0));
+});
+
+test("plain prose has no hits", () => {
+  const prose = "JSONL Viewer opens a Claude Code session file in the browser.\nNothing is uploaded: the token budget, the secret sauce and a password policy are just words here.\nSee https://example.com/a/b?c=d for details; sk-learn and task-1 are fine.";
+  assert.deepEqual(T.findSecrets(prose), []);
+  assert.equal(T.redactSecrets(prose, "[R]"), prose);
+});
+
+test("estimateTokens", () => {
+  assert.equal(T.estimateTokens("a".repeat(400)), 100);
+  assert.equal(T.estimateTokens("я".repeat(160)), 100);
+  assert.equal(T.estimateTokens(""), 0);
+  assert.equal(T.estimateTokens("abc"), 1);
 });
