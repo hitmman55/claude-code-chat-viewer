@@ -3318,18 +3318,20 @@
       // Known secret shapes. All carry `g`; they are only ever read through matchAll (it works on a
       // copy), so lastIndex of these shared objects stays 0 between calls.
       // The start guard of sk- and JWT: not inside a longer word ("task-…"), but right after a
-      // JSON-escaped \n, \r or \t (raw JSON writes a newline as backslash + n).
+      // JSON-escaped \n, \r or \t (raw JSON writes a newline as backslash + n). It is a lookbehind
+      // after the literal, not before it: a pattern that starts with a lookbehind loses the
+      // engine's fast scan for "sk-" / "eyJ" (20× slower on a big result).
       // PEM: the BEGIN line, the base64 lines after it (real or escaped newlines; no "-" or space
       // in the class, so it never runs past END) and the END line when there is one.
       // Generic: whitespace around the separator never crosses a line.
       const SECRET_PATTERNS = [
-        /(?:(?<=\\[nrt])|(?<![A-Za-z0-9_-]))sk-[A-Za-z0-9_-]{20,}/g, // sk-ant-, sk-proj-, sk-svcacct-, sk-admin-, sk-…
+        /sk-(?<=(?:\\[nrt]|^|[^A-Za-z0-9_-])sk-)[A-Za-z0-9_-]{20,}/g, // sk-ant-, sk-proj-, sk-svcacct-, sk-admin-, sk-…
         /gh[pousr]_[A-Za-z0-9]{30,}/g,
         /github_pat_[A-Za-z0-9_]{30,}/g,
         /AKIA[0-9A-Z]{16}/g,
         /xox[bapsr]-[A-Za-z0-9-]{10,}/g,
         /-----BEGIN ([A-Z0-9 ]*?)PRIVATE KEY-----(?:(?:\r?\n|(?:\\r)?\\n)[ \t]*[A-Za-z0-9+\/=]+)*(?:(?:\r?\n|(?:\\r)?\\n)[ \t]*-----END \1PRIVATE KEY-----)?/g,
-        /(?:(?<=\\[nrt])|(?<![A-Za-z0-9_-]))eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
+        /eyJ(?<=(?:\\[nrt]|^|[^A-Za-z0-9_-])eyJ)[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
         /Bearer [A-Za-z0-9._~+/-]{20,}=*/gi,
         /(password|passwd|token|api[_-]?key|secret)["'\\]*[ \t]*[=:][ \t]*["'\\]*[^\s"']{12,}/gi,
       ];

@@ -567,6 +567,11 @@ test("JWT and sk- keys right after a JSON-escaped newline are found", () => {
   assert.deepEqual(T.findSecrets("an" + jwt), [], "a letter before it is still not a start");
 });
 
+test("no secret pattern starts with a lookbehind (it stops the engine's fast scan for the literal)", () => {
+  for (const re of T.SECRET_PATTERNS) assert.ok(!re.source.startsWith("(?<") && !re.source.startsWith("(?:(?<"), re.source);
+  assert.equal(T.findSecrets("sk-" + X(30)).length, 1, "the guard still allows the start of the text");
+});
+
 test("Bearer in any case", () => {
   for (const text of ["authorization: bearer " + X(30), "AUTHORIZATION: BEARER " + X(30)]) {
     assert.equal(T.findSecrets(text).length, 1, text);
