@@ -8,6 +8,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Nothing yet.
 
+## [0.1.6] — 2026-12-02
+
+Export a session to Markdown — to keep it, or to hand it to another AI.
+
+### Added
+
+- **Export to Markdown.** The ⬇ Export button next to `claude --resume` opens a dialog with the same filter checkboxes as the feed: they start as the feed has them and can be changed without touching the feed. The dialog shows how many records go into the file out of how many, an approximate token count and the file size; Download saves a `.md` file, Copy puts the same text on the clipboard. Text goes out in full, without the feed's truncation; tool calls, results and thinking are folded into `<details>` blocks; the header names the project, git branch, dates and the resume command. Nothing leaves your machine.
+- **Keys and passwords.** Strings that look like keys — `sk-…`, `ghp_…`, `AKIA…`, `xox…-`, private keys, JWT, `Bearer …`, `password=` or `token=` with a long value — are listed with a masked sample and replaced by default, in the file and on the clipboard alike. It is a heuristic: read the file before you share it.
+- A record that cannot be exported becomes one warning line and is counted in the file header — nothing is dropped silently.
+
+### Changed
+
+- Search and export read records through the same code, so the file contains what search finds.
+
 ## [0.1.5] — 2026-12-02
 
 Two small fixes to what the feed shows.

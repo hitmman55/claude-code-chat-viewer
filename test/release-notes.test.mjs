@@ -50,7 +50,8 @@ test("every translated release has the same items as the English it translates",
 test("the notes carry the English section and every translation, with no placeholder left", () => {
   const out = execFileSync(process.execPath, ["scripts/release-notes.mjs", `v${version}`], { cwd: root, encoding: "utf8" });
   for (const name of ["Русский", "Español", "Français", "中文", "العربية"]) assert.ok(out.includes(`<b>${name}</b>`), name);
-  assert.equal((out.match(/<details/g) ?? []).length, LANGS.length);
+  // one folded section per translation — a `<details>` mentioned in the notes' text is not a section
+  assert.equal((out.match(/^<details[\s>]/gm) ?? []).length, LANGS.length);
   assert.doesNotMatch(out, /\{(asset|size|readme)\}/);
   assert.ok(out.includes(`claude-code-chat-viewer-v${version}.html`));
   assert.ok(out.includes("blob/main/README.zh-CN.md"));
