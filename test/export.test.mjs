@@ -135,8 +135,8 @@ test("full export of demo has n === m and every record with blocks", () => {
   const idx = T.buildIndex(demoRows);
   const { n, m } = T.exportCounts(demoRows, idx, ALL);
   assert.equal(n, m);
-  const blocks = demoRows.reduce((s, r) => s + T.rowBlocks(r, idx, { full: true }).length, 0);
-  assert.equal(m, blocks);
+  const withBlocks = demoRows.filter((r) => T.rowBlocks(r, idx, { full: true }).length).length;
+  assert.equal(m, withBlocks);
   assert.ok(m > 0);
   const md = mk(demoRows);
   assert.ok(md.includes("### 👤 YOU · "));
@@ -158,8 +158,9 @@ test("reader mode keeps only dialogue and dividers", () => {
   const body = md.slice(md.indexOf("\n---\n") + 5);
   assert.ok(/^---$/m.test(body), "a divider line in the body");
   assert.ok(/^\*.*compact.*\*$/m.test(body), "divider text in italics");
-  const { n, m } = T.exportCounts(rows, T.buildIndex(rows), { ...ALL, reader: true });
-  assert.ok(n < m);
+  const more = [...rows, asst({ type: "thinking", thinking: "only thoughts" })];
+  const { n, m } = T.exportCounts(more, T.buildIndex(more), { ...ALL, reader: true });
+  assert.ok(n < m, "a record with no dialogue is not counted in reader mode");
 });
 
 test("filters drop kinds", () => {
@@ -246,4 +247,22 @@ test("exportFileName", () => {
   assert.equal(T.exportFileName({}), "session.md");
   const long = T.exportFileName({ title: "a".repeat(200) });
   assert.equal(long, "a".repeat(80) + ".md");
+});
+
+test("counts are records, not blocks", () => {
+  const multi = asst({ type: "thinking", thinking: "hmm" }, { type: "tool_use", id: "t1", name: "Zzz", input: {} }, { type: "text", text: "answer" });
+  const toolOnly = asst({ type: "tool_use", id: "t2", name: "Zzz", input: {} });
+  const count = (rows, f) => T.exportCounts(rows, T.buildIndex(rows), f);
+  assert.deepEqual(count([multi], ALL), { n: 1, m: 1 });
+  assert.deepEqual(count([multi], { ...ALL, tools: false }), { n: 1, m: 1 });
+  assert.deepEqual(count([multi, toolOnly], { ...ALL, tools: false }), { n: 1, m: 2 });
+  assert.deepEqual(count([multi, toolOnly], ALL), { n: 2, m: 2 });
+});
+
+test("defuseProse reads CRLF fences", () => {
+  const open = T.defuseProse("a\r\n```js\r\ncode\r\n<details>");
+  assert.ok(open.endsWith("\r\n```"), JSON.stringify(open));
+  assert.ok(open.includes("\r\n<details>"), "inside the CRLF fence it is untouched");
+  const closed = "a\r\n```\r\n<!-- x\r\n```\r\n<details>";
+  assert.equal(T.defuseProse(closed), "a\r\n```\r\n<!-- x\r\n```\r\n&lt;details>");
 });

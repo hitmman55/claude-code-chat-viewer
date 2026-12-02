@@ -2771,10 +2771,14 @@
       // <details> frame or hide text (<!--, <details>, <summary>) outside code loses its "<";
       // an unclosed code fence is closed at the end so it cannot swallow what follows.
       function defuseProse(text) {
-        const lines = toStr(text).split("\n");
+        const src = toStr(text);
+        const eol = src.includes("\r\n") ? "\r\n" : "\n";
+        const lines = src.split("\n");
         let open = null; // { ch, len } of the fence being inside
         for (let i = 0; i < lines.length; i++) {
-          const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(lines[i]);
+          const cr = lines[i].endsWith("\r") ? "\r" : "";
+          const line = cr ? lines[i].slice(0, -1) : lines[i];
+          const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
           if (open) {
             if (fence && fence[1][0] === open.ch && fence[1].length >= open.len && !fence[2].trim()) open = null;
             continue;
@@ -2783,10 +2787,10 @@
             open = { ch: fence[1][0], len: fence[1].length };
             continue;
           }
-          lines[i] = lines[i].replace(/<(?=!--|\/?details|\/?summary)/gi, "&lt;");
+          lines[i] = line.replace(/<(?=!--|\/?details|\/?summary)/gi, "&lt;") + cr;
         }
-        if (open) lines.push(open.ch.repeat(open.len));
-        return lines.join("\n");
+        const out = lines.join("\n");
+        return open ? out + eol + open.ch.repeat(open.len) : out;
       }
 
       // Text of one line for <summary> and headings: no markup, no line breaks.
@@ -2850,15 +2854,17 @@
         return Object.keys(FILTER_CLASSES).find((k) => FILTER_CLASSES[k].some((c) => cls.includes(c))) ?? null;
       };
 
-      // n: blocks the filters let into the file; m: all blocks the session has.
+      // n: records with a block the filters let into the file; m: records with a block under
+      // all filters on (a record = one row of the transcript, however many blocks it draws).
       function exportCounts(rows, index, filters) {
+        const all = { thinking: true, tools: true, results: true, system: true, hooks: true, ui: true, reader: false };
         let n = 0;
         let m = 0;
-        for (const r of rows)
-          for (const b of rowBlocks(r, index, { full: true })) {
-            m++;
-            if (kindVisible(b.kind, filters)) n++;
-          }
+        for (const r of rows) {
+          const blocks = rowBlocks(r, index, { full: true });
+          if (blocks.some((b) => kindVisible(b.kind, all))) m++;
+          if (blocks.some((b) => kindVisible(b.kind, filters))) n++;
+        }
         return { n, m };
       }
 
